@@ -1,6 +1,6 @@
 # VASTlint
 
-Created by [Aleksander Sekowski](https://github.com/aleksUIX).
+[Aleksander Sekowski](https://github.com/aleksUIX) created and maintains the VASTlint engine.
 
 This repository contains the validation engine, bindings and gRPC reference server. The CLI, Chrome and IDE extensions, MCP applications and frontend runtime packages are maintained in [vastlint-tools](https://github.com/aleksUIX/vastlint-tools).
 
@@ -87,7 +87,7 @@ No async runtime, no regex engine, no schema interpreter. Rules are compiled Rus
 ## Install
 
 ```
-cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.18.0 vastlint-cli && vastlint telemetry
+cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.19.1 vastlint-cli && vastlint telemetry
 ```
 
 When CLI sharing is enabled, `vastlint check` sends usage statistics and the full XML of checked tags to vastlint.org. We use those tags only for research and to improve VASTlint. At setup, press Enter to enable sharing or type N to opt out. To turn it off later, run `vastlint telemetry off`. [CLI data handling](https://vastlint.org/privacy/#cli-telemetry)
@@ -252,7 +252,7 @@ Use `--config <path>` to specify a config file explicitly, or `--no-config` to i
 ```yaml
 # .github/workflows/vast-lint.yml
 - name: Install vastlint
-  run: cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.18.0 vastlint-cli
+  run: cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.19.1 vastlint-cli
 
 - name: Validate VAST tags
   run: vastlint check tags/**/*.xml
