@@ -2177,7 +2177,7 @@ dependencies = [
 
 [[package]]
 name = "vastlint-abi"
-version = "0.16.7"
+version = "0.16.8"
 dependencies = [
  "serde_json",
  "vastlint-core",
@@ -2185,7 +2185,7 @@ dependencies = [
 
 [[package]]
 name = "vastlint-core"
-version = "0.16.7"
+version = "0.16.8"
 dependencies = [
  "criterion",
  "phf",
@@ -2196,7 +2196,7 @@ dependencies = [
 
 [[package]]
 name = "vastlint-ffi"
-version = "0.16.7"
+version = "0.16.8"
 dependencies = [
  "mimalloc",
  "vastlint-core",
@@ -2204,7 +2204,7 @@ dependencies = [
 
 [[package]]
 name = "vastlint-grpc"
-version = "0.16.7"
+version = "0.16.8"
 dependencies = [
  "apache-avro",
  "hdrhistogram",
@@ -2228,7 +2228,7 @@ dependencies = [
 
 [[package]]
 name = "vastlint-wasm"
-version = "0.16.7"
+version = "0.16.8"
 dependencies = [
  "js-sys",
  "serde",
@@ -2239,7 +2239,7 @@ dependencies = [
 
 [[package]]
 name = "vastlint_nif"
-version = "0.16.7"
+version = "0.16.8"
 dependencies = [
  "rayon",
  "rustler",
