@@ -1,3 +1,4 @@
+# VS Code extension npm deps live in aleksUIX/vastlint-tools (/vscode).
 version: 2
 updates:
 - package-ecosystem: cargo
