@@ -1,4 +1,5 @@
-# VS Code extension npm deps live in aleksUIX/vastlint-tools (/vscode).
+# VS Code extension npm deps live in aleksUIX/vastlint-tools (vscode/).
+# No /vscode entry here; stale refresh jobs should not recur.
 version: 2
 updates:
 - package-ecosystem: cargo
