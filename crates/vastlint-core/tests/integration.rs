@@ -2495,7 +2495,7 @@ fn linear_with_quartile_tracking_does_not_fire() {
 fn all_rules_catalog_has_expected_count() {
     assert_eq!(
         vastlint_core::all_rules().len(),
-        246,
+        247,
         "catalog count changed — update this assertion and bump RULES.md"
     );
 }
@@ -3224,7 +3224,7 @@ fn ctv_pause_static_on_4_2_validates_clean() {
 }
 
 #[test]
-fn ctv_overlay_simid_on_4_4_validates_clean_apart_from_draft_notice() {
+fn ctv_overlay_simid_on_4_4_validates_clean_apart_from_version_notice() {
     let result = validate(&load("ok_ctv_overlay_simid_4_4.xml"));
     assert!(
         issues_with_severity(&result, Severity::Error).is_empty(),
@@ -3232,7 +3232,7 @@ fn ctv_overlay_simid_on_4_4_validates_clean_apart_from_draft_notice() {
         result.issues
     );
 
-    // 4.4 is a working-group draft; say so, at info.
+    // The 4.4 declaration also covers schema update 4.4.1.
     assert!(has_issue(&result, "VAST-4.4-version-attribute"));
 
     // The new SIMID location must not trip the Linear-only fallback rule or
@@ -3631,9 +3631,9 @@ fn ctv_portfolio_legacy_path_covers_every_reachable_rule() {
 /// than against a number written down by hand.
 ///
 /// Every rule in the CTV Ad Portfolio category either fires on that document or
-/// is one of the seven gated on 4.x, which a legacy document cannot reach by
+/// is one of the eight gated on 4.x, which a legacy document cannot reach by
 /// definition: the four `<NonLinear>` content-model rules, the two
-/// `<Extension ext="adcom">` shape rules, and the 4.4 version notice.
+/// `<Extension ext="adcom">` shape rules, the 4.4 SIMID payload rule and version notice.
 ///
 /// Guards the claim itself. Add a legacy-reachable rule to the category without
 /// adding it to the fixture and this fails, so the fixture cannot silently fall
@@ -3643,7 +3643,8 @@ fn ctv_portfolio_legacy_fixture_reaches_every_non_4x_rule() {
     let result = validate(&load("err_ctv_portfolio_legacy_all_modes.xml"));
     let fired: std::collections::HashSet<&str> = result.issues.iter().map(|i| i.id).collect();
 
-    const FOUR_X_ONLY: [&str; 7] = [
+    const FOUR_X_ONLY: [&str; 8] = [
+        "VAST-4.4-simid-payload",
         "VAST-4.4-version-attribute",
         "VAST-4.4-nonlinear-no-renderable-asset",
         "VAST-4.4-nonlinear-mediafiles-empty",

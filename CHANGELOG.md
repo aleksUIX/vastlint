@@ -10,6 +10,18 @@ GitHub Releases: <https://github.com/aleksUIX/vastlint/releases>
 
 - **`vastlint-cli` moved to [vastlint-tools](https://github.com/aleksUIX/vastlint-tools).** This repository keeps the engine, FFI, ABI, WASM, NIF and gRPC server. CLI tags in the tools repository publish the crate, binaries, container image and Homebrew formula. The gRPC conformance test remains here and runs when `VASTLINT_BIN` or a `vastlint` binary on `PATH` is available.
 
+## [0.17.0] - 2026-12-21
+
+### VAST 4.4.1 adds inline SIMID HTML
+
+VASTlint now accepts one non-empty `HTMLResource` inside a SIMID `InteractiveCreativeFile` in Linear and NonLinear ads. Keep `version="4.4"` in the XML. Existing HTTPS URLs and HTML data URIs remain supported.
+
+The new `VAST-4.4-simid-payload` error catches conflicting forms, empty or duplicate inline children and malformed payloads. A URL beside an empty child is still a conflict. Supply a URI alone or a single child containing CDATA or XML-escaped HTML. VASTlint checks the XML without executing the HTML.
+
+VAST 4.4 is published. `VastVersion::is_draft()` now returns false for 4.4. The existing version notice explains that both schema releases use the same declaration.
+
+[IAB release](https://github.com/InteractiveAdvertisingBureau/VAST/releases/tag/v4.4.1) · [SIMID implementation note](https://github.com/InteractiveAdvertisingBureau/VAST/blob/v4.4.1/VAST_4.4.1_SIMID_implementation_note.md)
+
 ## [0.16.12] - 2026-12-21
 
 ### Changed

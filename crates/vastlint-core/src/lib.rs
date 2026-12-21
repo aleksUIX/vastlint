@@ -113,15 +113,7 @@ use std::sync::OnceLock;
 /// The VAST version as declared in the `version` attribute or inferred from
 /// document structure.
 ///
-/// Covers all versions published by IAB Tech Lab: 2.0 through 4.3, plus the
-/// 4.4 working draft.
-///
-/// 4.4 is not a published spec. `vast_4.4.xsd` landed in the IAB VAST repo on
-/// 2026-07-17 alongside the CTV Ad Portfolio work and its own annotation reads
-/// "DRAFT for working group discussion". vastlint recognises the version so
-/// that tags declaring it validate rather than falling through as unknown, but
-/// 4.4-only findings are reported at warning or info severity. See
-/// `specs/vast_4.4_reference.md`.
+/// VAST 4.4.1 updates the schema and retains the 4.4 version attribute.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VastVersion {
     V2_0,
@@ -158,14 +150,9 @@ impl VastVersion {
         )
     }
 
-    /// Returns true if this version is a working draft rather than a published
-    /// IAB Tech Lab specification.
-    ///
-    /// Only 4.4 qualifies today. Callers use this to soften severities: a
-    /// construct that only the draft schema blesses should not be reported as
-    /// an error against a spec that may still change.
+    /// All currently supported VAST versions have been published.
     pub fn is_draft(&self) -> bool {
-        matches!(self, VastVersion::V4_4)
+        false
     }
 
     /// Returns true if this version is at least the given version.
@@ -668,9 +655,6 @@ pub enum RuleSource {
     /// violation has a direct revenue or measurement impact.
     IndustryBestPractice,
     /// IAB Tech Lab CTV Ad Portfolio signaling guidance (finalised 2026-07-22).
-    /// Distinct from [`RuleSource::VastXsd`] because the guidance is a published
-    /// final standard while the accompanying `vast_4.4.xsd` is still a
-    /// working-group draft.
     CtvAdPortfolio,
     /// IAB Tech Lab CTV Addendum 2024, final July 2024 release.
     CtvAddendum2024,

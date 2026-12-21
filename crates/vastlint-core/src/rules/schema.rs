@@ -202,7 +202,7 @@ fn check_creative(
     for child in &node.children {
         let child_path = format!("{}/{}", path, child.name);
         match child.name.as_str() {
-            "Linear" => check_linear(child, &child_path, ctx, issues),
+            "Linear" => check_linear(child, &child_path, version, ctx, issues),
             "NonLinearAds" => check_non_linear_ads(child, &child_path, version, ctx, issues),
             "CompanionAds" => check_companion_ads(child, &child_path, ctx, issues),
             "UniversalAdId" => {
@@ -225,7 +225,13 @@ fn check_creative(
     }
 }
 
-fn check_linear(node: &Node, path: &str, ctx: &ValidationContext, issues: &mut Vec<Issue>) {
+fn check_linear(
+    node: &Node,
+    path: &str,
+    version: Option<VastVersion>,
+    ctx: &ValidationContext,
+    issues: &mut Vec<Issue>,
+) {
     check_attrs(node, path, &["skipoffset"], ctx, issues);
 
     for child in &node.children {
@@ -235,7 +241,7 @@ fn check_linear(node: &Node, path: &str, ctx: &ValidationContext, issues: &mut V
             "AdParameters" => check_text_only(child, &child_path, &["xmlEncoded"], ctx, issues),
             "VideoClicks" => check_video_clicks(child, &child_path, ctx, issues),
             "TrackingEvents" => check_tracking_events(child, &child_path, ctx, issues),
-            "MediaFiles" => check_media_files(child, &child_path, ctx, issues),
+            "MediaFiles" => check_media_files(child, &child_path, version, ctx, issues),
             "Icons" => check_icons(child, &child_path, ctx, issues),
             "Extensions" => check_extensions(child, &child_path, None, ctx, issues),
             other => emit(
@@ -277,7 +283,13 @@ fn check_tracking_events(
     }
 }
 
-fn check_media_files(node: &Node, path: &str, ctx: &ValidationContext, issues: &mut Vec<Issue>) {
+fn check_media_files(
+    node: &Node,
+    path: &str,
+    version: Option<VastVersion>,
+    ctx: &ValidationContext,
+    issues: &mut Vec<Issue>,
+) {
     check_attrs(node, path, &[], ctx, issues);
 
     for (i, child) in node.children.iter().enumerate() {
@@ -321,6 +333,16 @@ fn check_media_files(node: &Node, path: &str, ctx: &ValidationContext, issues: &
                 ctx,
                 issues,
             ),
+            "InteractiveCreativeFile" if version == Some(VastVersion::V4_4) => {
+                check_attrs(
+                    child,
+                    &format!("{path}/InteractiveCreativeFile[{i}]"),
+                    &["type", "apiFramework", "variableDuration"],
+                    ctx,
+                    issues,
+                );
+                // The 4.4.1 mixed content model is checked with the SIMID payload.
+            }
             "InteractiveCreativeFile" => check_text_only(
                 child,
                 &format!("{}/InteractiveCreativeFile[{}]", path, i),
@@ -466,7 +488,7 @@ fn check_non_linear_ads(
         match child.name.as_str() {
             "TrackingEvents" => check_tracking_events(child, &child_path, ctx, issues),
             "NonLinear" => check_non_linear(child, &child_path, version, ctx, issues),
-            // VAST 4.4 draft: <Icons> moved under <NonLinearAds> so CTV Ad
+            // VAST 4.4: <Icons> moved under <NonLinearAds> so CTV Ad
             // Portfolio placements can carry an ad-choices icon.
             "Icons" if allows_ctv_nonlinear(version) => {
                 check_icons(child, &child_path, ctx, issues)
@@ -524,13 +546,13 @@ fn check_non_linear(
             "AdParameters" => check_text_only(child, &child_path, &["xmlEncoded"], ctx, issues),
             "NonLinearClickThrough" => check_text_only(child, &child_path, &[], ctx, issues),
             "NonLinearClickTracking" => check_text_only(child, &child_path, &["id"], ctx, issues),
-            // VAST 4.4 draft: the CTV Ad Portfolio content model. <MediaFiles>
+            // VAST 4.4: the CTV Ad Portfolio content model. <MediaFiles>
             // brings the Linear delivery model to NonLinear (video and
             // cinemagraph assets, plus SIMID via <InteractiveCreativeFile>),
             // <Duration> enables quartile tracking, and <NonLinearCustomClick>
             // returns to the XSD after being absent since VAST 3.0.
             "MediaFiles" if allows_ctv_nonlinear(version) => {
-                check_media_files(child, &child_path, ctx, issues)
+                check_media_files(child, &child_path, version, ctx, issues)
             }
             "Duration" if allows_ctv_nonlinear(version) => {
                 check_text_only(child, &child_path, &[], ctx, issues)

@@ -1,24 +1,9 @@
-//! CTV Ad Portfolio rules (VAST 4.4 draft).
+//! CTV Ad Portfolio rules (VAST 4.4).
 //!
 //! The IAB Tech Lab CTV Ad Portfolio standardises six streaming formats: Pause,
 //! Screensaver, Overlay, Squeezeback, In-Scene and Menu. Five of the six are
 //! delivered through VAST `<NonLinearAds>`; Menu is transacted through the
 //! OpenRTB Native object and never reaches these rules.
-//!
-//! Two artifacts shipped, at different maturity levels, and this module treats
-//! them differently:
-//!
-//! - The signaling guidance (`Signaling-Implementation-Guidelines.md`) is
-//!   **final** as of 2026-07-22. Rules derived from it carry
-//!   [`RuleSource::CtvAdPortfolio`].
-//! - `vast_4.4.xsd` is a **working-group draft** by its own annotation. Rules
-//!   derived only from it stay at warning or info, never error, because the
-//!   schema may still change.
-//!
-//! The one exception is structural malformation that is wrong under any
-//! reading: a `<plcmt>` payload of `"seven"` is not a draft-versus-final
-//! question, and a QR position of `"120"` violates the only type the element
-//! has ever had.
 //!
 //! Version gate: 4.x, not 4.4, for the `NonLinear` content model. Every VAST
 //! example in the final guidance declares `version="4.2"` while using the new
@@ -156,9 +141,9 @@ pub fn check(
             issues,
             "VAST-4.4-version-attribute",
             Severity::Info,
-            "Document declares VAST 4.4, which is a working-group draft rather than a published spec. IAB's own CTV Ad Portfolio examples declare 4.2",
+            "VAST 4.4 and the 4.4.1 schema update both declare version=\"4.4\". Confirm player support before sending inline SIMID HTML",
             Some("/VAST@version".to_string()),
-            "IAB vast_4.4.xsd (draft annotation)",
+            "IAB VAST 4.4.1 release notes",
             Some(vast),
         );
     }

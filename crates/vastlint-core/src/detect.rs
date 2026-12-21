@@ -74,7 +74,7 @@ pub(crate) fn parse_version_str(s: &str) -> Option<VastVersion> {
 ///   MediaFile present            → 2.0+  (but all versions have this)
 ///
 /// Deliberately no 4.4 discriminator. The CTV Ad Portfolio constructs that the
-/// 4.4 draft schema introduces (`MediaFiles`/`Duration` under `NonLinear`,
+/// 4.4 schema introduces (`MediaFiles`/`Duration` under `NonLinear`,
 /// `Icons` under `NonLinearAds`, AdCOM `Extension` payloads) ship on tags that
 /// declare `version="4.2"` in IAB's own final signaling examples. Inferring 4.4
 /// from them would mark every conforming CTV tag as version-inconsistent.

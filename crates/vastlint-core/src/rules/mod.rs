@@ -295,8 +295,8 @@ pub static CATALOG: &[RuleMeta] = &[
     RuleMeta { id: "VAST-2.0-ctv-interactive-payload", default_severity: Severity::Error, description: "InteractiveCreativeFile extension requires one URL/data URI or non-empty CDATA HTMLResource", source: CtvAddendum2024 },
     RuleMeta { id: "VAST-2.0-ctv-icon-regs", default_severity: Severity::Error, description: "Icon regs must be 0 (not applicable) or 1 (DSA)", source: CtvAddendum2024 },
 
-    // ctv_portfolio.rs — IAB CTV Ad Portfolio (final 2026-07-22) + VAST 4.4 draft schema
-    RuleMeta { id: "VAST-4.4-version-attribute",              default_severity: Severity::Info,    description: "Document declares VAST 4.4, a working-group draft rather than a published spec",         source: VastXsd },
+    // ctv_portfolio.rs covers the CTV Ad Portfolio and the VAST 4.4 schema.
+    RuleMeta { id: "VAST-4.4-version-attribute",              default_severity: Severity::Info,    description: "VAST 4.4 and schema 4.4.1 both declare version=\"4.4\"",         source: VastXsd },
     RuleMeta { id: "VAST-4.4-nonlinear-no-renderable-asset",  default_severity: Severity::Warning, description: "<NonLinear> has a SIMID interactive file but no renderable fallback asset",              source: CtvAdPortfolio },
     RuleMeta { id: "VAST-4.4-nonlinear-mediafiles-empty",     default_severity: Severity::Error,   description: "<NonLinear> <MediaFiles> contains no renderable or interactive asset",                   source: CtvAdPortfolio },
     RuleMeta { id: "VAST-4.4-nonlinear-simid-iframe",         default_severity: Severity::Info,    description: "<IFrameResource apiFramework=\"SIMID\"> is superseded by <InteractiveCreativeFile> in NonLinear", source: CtvAdPortfolio },
@@ -326,7 +326,8 @@ pub static CATALOG: &[RuleMeta] = &[
     RuleMeta { id: "VAST-2.0-ctv-portfolio-no-duration",           default_severity: Severity::Warning, description: "<Extension type=\"ctv_ad_portfolio\"> delivers a timed asset but has no <Duration>",          source: CtvAdPortfolio },
     // simid.rs
     RuleMeta { id: "SIMID-1.0-simid-type-required",           default_severity: Severity::Error,   description: "<InteractiveCreativeFile apiFramework=\"SIMID\"> must have type=\"text/html\"",           source: SimidSpec },
-    RuleMeta { id: "SIMID-1.0-simid-url-empty",               default_severity: Severity::Error,   description: "<InteractiveCreativeFile apiFramework=\"SIMID\"> must contain a non-empty URL",           source: SimidSpec },
+    RuleMeta { id: "VAST-4.4-simid-payload",                  default_severity: Severity::Error,   description: "SIMID requires one supported URI or one non-empty inline HTMLResource",                source: VastSpec },
+    RuleMeta { id: "SIMID-1.0-simid-url-empty",               default_severity: Severity::Error,   description: "<InteractiveCreativeFile apiFramework=\"SIMID\"> requires a non-empty payload",             source: SimidSpec },
     RuleMeta { id: "SIMID-1.0-simid-url-https",               default_severity: Severity::Error,   description: "<InteractiveCreativeFile> SIMID URL must use HTTPS (not HTTP, javascript:, or file:)",   source: SimidSpec },
     RuleMeta { id: "SIMID-1.0-simid-url-data-html",           default_severity: Severity::Error,   description: "SIMID data: URI must declare text/html",                                                source: SimidSpec },
     RuleMeta { id: "SIMID-1.0-simid-apiframework-case",       default_severity: Severity::Warning, description: "apiFramework must be exactly \"SIMID\" (case-sensitive per SIMID §5)",                   source: SimidSpec },
