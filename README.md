@@ -88,10 +88,10 @@ No async runtime, no regex engine, no schema interpreter. Rules are compiled Rus
 
 ## Install
 
-The CLI has its own release schedule. For VAST 4.4.1 inline SIMID HTML checks, use [the web validator](https://vastlint.org/validate/) or [the 0.17.0 engine](https://github.com/aleksUIX/vastlint/releases/tag/v0.17.0).
+CLI 0.20.0 includes the VAST 4.4.1 checks from [engine 0.17.0](https://github.com/aleksUIX/vastlint/releases/tag/v0.17.0). Keep `version="4.4"` in the XML.
 
 ```
-cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.19.4 vastlint-cli && vastlint telemetry
+cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.20.0 vastlint-cli && vastlint telemetry
 ```
 
 When CLI sharing is enabled, `vastlint check` sends usage statistics and the full XML of checked tags to vastlint.org. We use those tags only for research and to improve VASTlint. At setup, press Enter to enable sharing or type N to opt out. To turn it off later, run `vastlint telemetry off`. [CLI data handling](https://vastlint.org/privacy/#cli-telemetry)
@@ -256,7 +256,7 @@ Use `--config <path>` to specify a config file explicitly, or `--no-config` to i
 ```yaml
 # .github/workflows/vast-lint.yml
 - name: Install vastlint
-  run: cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.19.4 vastlint-cli
+  run: cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.20.0 vastlint-cli
 
 - name: Validate VAST tags
   run: vastlint check tags/**/*.xml
@@ -267,7 +267,7 @@ Or download a release binary instead of building from source:
 ```yaml
 - name: Install vastlint
   run: |
-    curl -fsSL https://github.com/aleksUIX/vastlint-tools/releases/download/cli-v0.19.4/vastlint-linux-x86_64.tar.gz \
+    curl -fsSL https://github.com/aleksUIX/vastlint-tools/releases/download/cli-v0.20.0/vastlint-linux-x86_64.tar.gz \
       | tar xz -C /usr/local/bin
 
 - name: Validate VAST tags
