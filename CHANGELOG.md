@@ -10,6 +10,12 @@ GitHub Releases: <https://github.com/aleksUIX/vastlint/releases>
 
 - **`vastlint-cli` moved to [vastlint-tools](https://github.com/aleksUIX/vastlint-tools).** This repository keeps the engine, FFI, ABI, WASM, NIF and gRPC server. CLI tags in the tools repository publish the crate, binaries, container image and Homebrew formula. The gRPC conformance test remains here and runs when `VASTLINT_BIN` or a `vastlint` binary on `PATH` is available.
 
+## [0.16.12] - 2026-12-21
+
+### Changed
+
+- **`tokio` 1.54.1 → 1.54.2**, **`tonic` / `tonic-prost` / `tonic-prost-build` / `tonic-health` / `tonic-reflection` 0.14.10 → 0.14.11**: dependency updates.
+
 ## [0.16.11] - 2026-12-14
 
 ### Changed
