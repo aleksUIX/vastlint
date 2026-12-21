@@ -4,6 +4,8 @@
 
 This repository contains the validation engine, bindings and gRPC reference server. The CLI, Chrome and IDE extensions, MCP applications and frontend runtime packages are maintained in [vastlint-tools](https://github.com/aleksUIX/vastlint-tools).
 
+[VAST 4.4.1](https://vastlint.org/docs/vast-4-4/) uses `<VAST version="4.4">`. In a Linear or NonLinear SIMID `InteractiveCreativeFile`, supply a URI or a single non-empty `HTMLResource`. VASTlint 0.17.0 reports `VAST-4.4-simid-payload` if the payload is empty or mixes both forms.
+
 **Website:** [VAST tag tester](https://vastlint.org/tester/) for a live URL or XML, and the [VAST tag validator](https://vastlint.org) for spec checks in the browser. No install required.
 
 A high-performance VAST XML validator built on a pure-Rust core. Checks ad tags against the IAB Tech Lab VAST specification so you don't have to read it. Over $30 billion in annual CTV and video ad spend flows through VAST XML, and malformed tags are one of the most common causes of lost impressions, broken tracking, and revenue discrepancies between platforms. There is no widely adopted open-source tool that validates VAST XML against the full IAB specification across all published versions.
@@ -60,7 +62,7 @@ For adjacent checks, [RTBlint](https://rtblint.org) validates OpenRTB bid reques
 
 **Local validation and self-hosting.** The VS Code extension and Chrome page-scan path process XML locally. Pasting a tag in the Chrome popup opens the hosted tester; that path follows the website policy. CLI setup asks whether checks can send usage statistics and tag XML. The hosted tester, inspector, validator, and MCP server at vastlint.org/mcp may store a redacted copy of tags you submit, so the rules can be improved; see [vastlint.org/privacy](https://vastlint.org/privacy/). Local `vastlint-mcp` over stdio does not send tags. The RapidAPI `/validate` API and the gRPC sidecar still validate ephemerally. See [Telemetry and sample contribution](#telemetry-and-sample-contribution) and [PRIVACY.md](PRIVACY.md) for the Chrome extension policy.
 
-For teams that require on-premise processing or air-gapped deployments, VASTlint runs entirely self-hosted: the [CLI image](https://hub.docker.com/r/aleksuix/vastlint) (`FROM scratch`), the [`vastlint-grpc`](crates/vastlint-grpc/README.md) sidecar (`aleksuix/vastlint-grpc:0.16.0`), or the pre-built static musl binary. The Rust core has no network code: no callbacks, no telemetry, no license checks. The sidecar exposes partner tallies on `/metrics` (port 9090); scrape them yourself.
+For teams that require on-premise processing or air-gapped deployments, VASTlint runs entirely self-hosted: the [CLI image](https://hub.docker.com/r/aleksuix/vastlint) (`FROM scratch`), the [`vastlint-grpc`](crates/vastlint-grpc/README.md) sidecar (`aleksuix/vastlint-grpc:0.17.0`), or the pre-built static musl binary. The Rust core has no network code: no callbacks, no telemetry, no license checks. The sidecar exposes partner tallies on `/metrics` (port 9090); scrape them yourself.
 
 **Apache 2.0 licensed.** No CLA, no dual-license commercial upsell, no usage-based restrictions. Fork it, vendor it, embed it, redistribute it.
 
@@ -86,8 +88,10 @@ No async runtime, no regex engine, no schema interpreter. Rules are compiled Rus
 
 ## Install
 
+The CLI has its own release schedule. For VAST 4.4.1 inline SIMID HTML checks, use [the web validator](https://vastlint.org/validate/) or [the 0.17.0 engine](https://github.com/aleksUIX/vastlint/releases/tag/v0.17.0).
+
 ```
-cargo install --locked vastlint-cli && vastlint telemetry
+cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.19.4 vastlint-cli && vastlint telemetry
 ```
 
 When CLI sharing is enabled, `vastlint check` sends usage statistics and the full XML of checked tags to vastlint.org. We use those tags only for research and to improve VASTlint. At setup, press Enter to enable sharing or type N to opt out. To turn it off later, run `vastlint telemetry off`. [CLI data handling](https://vastlint.org/privacy/#cli-telemetry)
@@ -252,7 +256,7 @@ Use `--config <path>` to specify a config file explicitly, or `--no-config` to i
 ```yaml
 # .github/workflows/vast-lint.yml
 - name: Install vastlint
-  run: cargo install --locked vastlint-cli
+  run: cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.19.4 vastlint-cli
 
 - name: Validate VAST tags
   run: vastlint check tags/**/*.xml
@@ -263,7 +267,7 @@ Or download a release binary instead of building from source:
 ```yaml
 - name: Install vastlint
   run: |
-    curl -sL https://github.com/aleksUIX/vastlint/releases/latest/download/vastlint-linux-x86_64.tar.gz \
+    curl -fsSL https://github.com/aleksUIX/vastlint-tools/releases/download/cli-v0.19.4/vastlint-linux-x86_64.tar.gz \
       | tar xz -C /usr/local/bin
 
 - name: Validate VAST tags
@@ -476,7 +480,7 @@ See the [vastlint-go README](https://github.com/aleksUIX/vastlint-go) for the fu
 [`vastlint-java`](https://github.com/aleksUIX/vastlint-java) is a gRPC client for JVM ad servers. Same catalog as Go. Talks to `vastlint-grpc` rather than loading JNI on the auction thread.
 
 ```kotlin
-implementation("io.openadtech:vastlint:0.16.0")
+implementation("io.openadtech:vastlint:0.17.0")
 ```
 
 ```java
@@ -493,7 +497,7 @@ try (VastlintClient client = VastlintClient.connect("localhost:50051")) {
 }
 ```
 
-Run the server first: `docker run --rm -p 50051:50051 -p 9090:9090 aleksuix/vastlint-grpc:0.16.0`. Set `x-vastlint-caller` to a stable partner id (seat, DSP, `AdSystem`); verdicts and `$` findings land on `/metrics`. Grafana: `docker compose --profile pipeline up --build`. See the [vastlint-java README](https://github.com/aleksUIX/vastlint-java) for GitHub Packages, JitPack, TLS, and options. Use matching client and sidecar releases.
+Run the server first: `docker run --rm -p 50051:50051 -p 9090:9090 aleksuix/vastlint-grpc:0.17.0`. Set `x-vastlint-caller` to a stable partner id (seat, DSP, `AdSystem`); verdicts and `$` findings land on `/metrics`. Grafana: `docker compose --profile pipeline up --build`. See the [vastlint-java README](https://github.com/aleksUIX/vastlint-java) for GitHub Packages, JitPack, TLS, and options. Use matching client and sidecar releases.
 
 ## Use from VS Code
 
@@ -514,7 +518,7 @@ The **VASTlint** Chrome extension detects VAST XML on any page and shows inline 
 
 **Or install manually** (no review wait):
 
-1. Download `vastlint-extension.zip` from the [tools releases](https://github.com/aleksUIX/vastlint-tools/releases). Until the first tools release, use the [existing v0.15.3 extension archive](https://github.com/aleksUIX/vastlint/releases/download/v0.15.3/vastlint-extension.zip). Earlier extension artifacts remain in the historical engine releases
+1. Download `vastlint-extension.zip` from the [tools releases](https://github.com/aleksUIX/vastlint-tools/releases).
 2. Unzip it anywhere
 3. Open `chrome://extensions` and enable **Developer mode** (top-right toggle)
 4. Click **Load unpacked** → select the unzipped folder

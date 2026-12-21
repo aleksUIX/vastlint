@@ -951,7 +951,7 @@ fn check_closed_caption_files(
 /// Element names that have a defined location in the VAST spec. If any of
 /// these appear inside an `<Extension>` or `<CreativeExtension>`, the tag
 /// author almost certainly meant to place them elsewhere. The set covers
-/// every element name the schema walker validates, across VAST 2.0 -- 4.3.
+/// every element name the schema walker validates, across VAST 2.0 through 4.4.
 const KNOWN_VAST_ELEMENTS: &[&str] = &[
     // Top-level / Ad-level
     "VAST",

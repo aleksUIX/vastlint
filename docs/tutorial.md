@@ -4,13 +4,15 @@ This tutorial walks through validating a VAST XML tag, reading the output, fixin
 
 ## Install
 
+The CLI has its own release schedule. For VAST 4.4.1 inline SIMID HTML checks, use [the web validator](https://vastlint.org/validate/) or [the 0.17.0 engine](https://github.com/aleksUIX/vastlint/releases/tag/v0.17.0).
+
 With Rust installed:
 
 ```
-cargo install vastlint
+cargo install --locked --git https://github.com/aleksUIX/vastlint-tools --tag cli-v0.19.4 vastlint-cli
 ```
 
-Or download a pre-built binary from [GitHub Releases](https://github.com/aleksUIX/vastlint/releases) and put it on your PATH.
+Or download a pre-built binary from [GitHub Releases](https://github.com/aleksUIX/vastlint-tools/releases) and put it on your PATH.
 
 ## Your first lint
 
@@ -194,7 +196,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install vastlint
         run: |
-          curl -sL https://github.com/aleksUIX/vastlint/releases/latest/download/vastlint-x86_64-linux-musl.tar.gz \
+          curl -fsSL https://github.com/aleksUIX/vastlint-tools/releases/download/cli-v0.19.4/vastlint-linux-x86_64.tar.gz \
             | tar xz -C /usr/local/bin
       - name: Validate VAST tags
         run: vastlint check tags/**/*.xml
