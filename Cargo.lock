@@ -2042,9 +2042,9 @@ dependencies = [
 
 [[package]]
 name = "tonic-reflection"
-version = "0.14.10"
+version = "0.14.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "71f2f25ce56a36028d3938067ddc9959564de50e31c099dbbd6b9631c6eb7157"
+checksum = "c7b13c34193bfe6b8dd545925430bf94fe489b41b0bc59a46f0f75ddbbc53839"
 dependencies = [
  "prost",
  "prost-types",
