@@ -25,7 +25,8 @@ updates:
   - dependencies
   - github-actions
 - package-ecosystem: npm
-  directory: /npm
+  directories:
+  - /npm
   schedule:
     interval: weekly
     day: monday
