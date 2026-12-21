@@ -95,9 +95,7 @@ fn check_root(
     // An unrecognised value likely indicates a typo or a future version this
     // tool does not yet understand; we warn rather than error.
     if let Some(ver_str) = doc.root.attr("version") {
-        // 4.4 is recognised even though it is only a working-group draft: a tag
-        // declaring it should be told that the draft status is the concern
-        // (VAST-4.4-version-attribute), not that the string is gibberish.
+        // Schema release 4.4.1 retains version="4.4".
         const KNOWN: &[&str] = &["2.0", "2.0.1", "3.0", "4.0", "4.1", "4.2", "4.3", "4.4"];
         if !KNOWN.contains(&ver_str) {
             emit(
@@ -1002,7 +1000,7 @@ pub(super) fn check_ad_verifications(
 /// are only required from 4.1 onward. VAST 4.0, which introduced
 /// `<AdVerifications>`, declares both `use="optional"` in vast4.xsd, and the
 /// 4.1/4.2 XSDs still say optional while their prose says required (the
-/// requirement only reaches the schema in the 4.4 draft). Reporting them as
+/// requirement only reaches the schema in the 4.4 schema). Reporting them as
 /// errors against a 4.0 document contradicts the schema that document was
 /// written to, so 4.0 gets warnings instead.
 pub(super) fn check_verification_resource(

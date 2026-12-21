@@ -1,19 +1,18 @@
 # What Changed Between VAST 4.3 and VAST 4.4
 
-VAST 4.4 is still in progress. `vast_4.4.xsd` landed in the IAB VAST repository on **17 July 2026** via PR #57, from a branch named `4.4Development`, and its own schema annotation reads:
+IAB Tech Lab published VAST 4.4 on July 17, 2026. The [December 17 schema update](https://github.com/InteractiveAdvertisingBureau/VAST/releases/tag/v4.4.1) adds inline SIMID HTML. Keep `<VAST version="4.4">` for both releases.
 
-> IAB VAST (Video Ad Serving Template), Version 4.4 - DRAFT for working group discussion.
+## How to deliver inline SIMID HTML
 
-It supports the **CTV Ad Portfolio**, whose signaling guidance *was* finalised, on **22 July 2026**, after a public comment period that closed on 5 June.
+For Linear and NonLinear ads, choose one payload in each SIMID `InteractiveCreativeFile`. Send the existing URL or HTML data URI when player support is unknown. A player that supports inline delivery can receive the document in one direct `HTMLResource` child instead.
 
-One of them is a finished standard and the other can still change, which is most of what you need to know before migrating anything.
+```xml
+<InteractiveCreativeFile apiFramework="SIMID" type="text/html">
+  <HTMLResource><![CDATA[<html><body>Example</body></html>]]></HTMLResource>
+</InteractiveCreativeFile>
+```
 
-| Artifact | Status | What it governs |
-|---|---|---|
-| CTV Ad Portfolio signaling guidance | **Final** (2026-07-22) | AdCOM enumerations, Native placement types, VAST prose |
-| `vast_4.4.xsd` | **Draft** | The XML content model |
-
-If you take one thing from this page: **you do not need to declare `version="4.4"` to use anything on it.** Every VAST example in the final guidance declares `version="4.2"`, which matches the deployed base.
+This fragment illustrates the payload structure. A working creative must also implement SIMID. The [implementation note](https://github.com/InteractiveAdvertisingBureau/VAST/blob/v4.4.1/VAST_4.4.1_SIMID_implementation_note.md) explains player isolation and the checks that supplement the XSD. VASTlint checks for conflicts, empty payloads and duplicate children without executing HTML.
 
 ---
 
@@ -100,7 +99,7 @@ A **video** MediaFile has a known duration by definition. Omitting `<Duration>` 
 
 ## 4. `<NonLinearCustomClick>` Returns
 
-`NonLinearCustomClick` does not appear in the VAST 2.0.1, 3.0 or 4.2 XSDs. The 4.4 draft reintroduces it, typed as a URI element with an optional `id`, alongside `<NonLinearClickThrough>` and `<NonLinearClickTracking>`.
+`NonLinearCustomClick` does not appear in the VAST 2.0.1, 3.0 or 4.2 XSDs. VAST 4.4 reintroduces it, typed as a URI element with an optional `id`, alongside `<NonLinearClickThrough>` and `<NonLinearClickTracking>`.
 
 ---
 
@@ -204,7 +203,7 @@ A publisher whose pause placement renders an MP4 as a still frame sets `battr: [
 
 ## 7. QR Codes in `<CreativeExtension>`
 
-Pause, screensaver and idle-state placements are the natural home for a QR code, because the viewer is not mid-content and has a phone within reach. The draft schema adds four typed elements under `<CreativeExtension>`:
+Pause, screensaver and idle-state placements are the natural home for a QR code, because the viewer is not mid-content and has a phone within reach. The 4.4 schema adds four typed elements under `<CreativeExtension>`:
 
 ```xml
 <CreativeExtension type="tl_qrcode">
@@ -232,13 +231,13 @@ Pause, screensaver and idle-state placements are the natural home for a QR code,
 
 ---
 
-## What to hold off on while the schema settles
+## How VASTlint handles compatibility
 
-Two places where the draft differs from 4.2 in ways worth waiting on rather than acting on. VASTlint does not enforce either yet.
+VASTlint retains two compatibility exceptions for older tags.
 
-**The draft is scoped to the CTV work.** Some 4.2 elements are not carried over: `AltText`, `BlockedAdCategories`, `Expires`, `IconClickFallbackImage` and `IconClickFallbackImages`. Nothing in the CTV Ad Portfolio guidance touches any of them, so read their absence as scope rather than deprecation. Treat 4.4 as 4.3's content model plus the additions above, and keep using those elements.
+**The 4.4 schema focuses on CTV.** Some 4.2 elements are not carried over: `AltText`, `BlockedAdCategories`, `Expires`, `IconClickFallbackImage` and `IconClickFallbackImages`. Nothing in the CTV Ad Portfolio guidance touches any of them, so read their absence as scope rather than deprecation. Treat 4.4 as 4.3's content model plus the additions above, and keep using those elements.
 
-**The draft is stricter on `Extension` than 4.2.** It makes `@type` required and restricts custom children to the `##other` namespace, where 4.2 leaves `type` optional and uses `processContents="skip"`. Enforcing the stricter form today would flag a lot of deployed vendor extensions.
+**VAST 4.4 is stricter on `Extension` than 4.2.** It makes `@type` required and restricts custom children to the `##other` namespace, where 4.2 leaves `type` optional and uses `processContents="skip"`. Enforcing the stricter form today would flag a lot of deployed vendor extensions.
 
 ---
 
@@ -254,7 +253,7 @@ Small things in the sample markup, worth knowing if you are copying from `Signal
 
 ## Migration Checklist: VAST 4.3 → 4.4
 
-- [ ] Keep your `version` attribute on 4.2 or 4.3 for production traffic, matching the guidance's own examples. The content model works either way.
+- [ ] Use `version="4.4"` for 4.4.1 inline HTML. Confirm target player support first.
 - [ ] For CTV Ad Portfolio formats, move NonLinear creative delivery to `<MediaFiles>`
 - [ ] Add `<Duration>` to any NonLinear carrying a video MediaFile
 - [ ] Move SIMID from `<IFrameResource apiFramework="SIMID">` to `<InteractiveCreativeFile apiFramework="SIMID">` inside `<MediaFiles>`
@@ -262,7 +261,7 @@ Small things in the sample markup, worth knowing if you are copying from `Signal
 - [ ] Round-trip `plcmt`, `pos`, `playbackmethod` and `attr` into `<Extensions>` with `ext="adcom"`
 - [ ] Set `attr` honestly. 21, 22 and 23 are what publishers filter on
 - [ ] Express QR geometry in percentages, never pixels
-- [ ] Keep using `AltText`, `BlockedAdCategories`, `Expires` and `IconClickFallbackImages`; the draft is scoped to the CTV work, not deprecating them
+- [ ] Keep using `AltText`, `BlockedAdCategories`, `Expires` and `IconClickFallbackImages` for existing integrations
 
 ---
 

@@ -6,7 +6,7 @@
   <NonLinearAds>, and the AdCOM signal round-trip.
 
   Expected: clean apart from VAST-4.4-version-attribute (info), which flags that
-  4.4 is a working-group draft.
+  4.4 and 4.4.1 use the same version attribute.
 -->
 <VAST version="4.4">
   <Ad id="overlay-simid-001">

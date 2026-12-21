@@ -25,11 +25,13 @@ jobs:
       - name: Checkout fixtures
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # This action downloads the CLI from the engine repository. v0.16.7
+      # was the last release here with CLI archives before the tools split.
       - name: Valid fixture should pass
         uses: aleksUIX/vastlint-action@4fdc6d48830825458c018a943d8bb74e54cd6dd3  # v1
         with:
           path: crates/vastlint-core/tests/fixtures/valid_4.2.xml
-          version: latest
+          version: v0.16.7
 
       - name: Invalid fixture should fail
         id: invalid
@@ -37,7 +39,7 @@ jobs:
         uses: aleksUIX/vastlint-action@4fdc6d48830825458c018a943d8bb74e54cd6dd3  # v1
         with:
           path: crates/vastlint-core/tests/fixtures/err_no_version.xml
-          version: latest
+          version: v0.16.7
 
       - name: Assert invalid fixture failed as expected
         shell: bash

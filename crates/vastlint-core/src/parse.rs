@@ -6,7 +6,8 @@
 
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::name::QName;
-use quick_xml::Reader;
+use quick_xml::name::ResolveResult;
+use quick_xml::NsReader;
 
 /// True when an attribute belongs to a foreign namespace and is therefore not
 /// governed by VAST's per-element attribute allowlists: either it carries a
@@ -45,6 +46,8 @@ pub struct Node {
     pub text: String,
     /// True when any part of `text` came from a CDATA section.
     pub text_has_cdata: bool,
+    /// A foreign HTMLResource cannot supply an inline VAST payload.
+    pub foreign_html_resource: bool,
     /// Child elements.
     pub children: Vec<Node>,
     /// 1-based line number of the opening tag in the source XML.
@@ -60,6 +63,7 @@ impl Node {
             attrs,
             text: String::new(),
             text_has_cdata: false,
+            foreign_html_resource: false,
             children: Vec::new(),
             line,
             col,
@@ -234,7 +238,15 @@ impl LineCursor {
 }
 
 fn append_text_segment(node: &mut Node, segment: &str, from_cdata: bool) {
-    let trimmed = segment.trim();
+    // The 4.4.1 payload test excludes XML whitespace only, including in CDATA.
+    let trimmed = if matches!(
+        node.name.as_str(),
+        "InteractiveCreativeFile" | "HTMLResource"
+    ) {
+        segment.trim_matches([' ', '\t', '\r', '\n'])
+    } else {
+        segment.trim()
+    };
     if trimmed.is_empty() {
         return;
     }
@@ -343,7 +355,8 @@ pub fn parse(input: &str) -> VastDocument {
     }
     let input_bytes = input.as_bytes();
     let mut cursor = LineCursor::new();
-    let mut reader = Reader::from_str(input);
+    let mut reader = NsReader::from_str(input);
+    let mut root_namespace = None;
     reader.config_mut().trim_text(true);
     reader.config_mut().enable_all_checks(true);
 
@@ -381,13 +394,26 @@ pub fn parse(input: &str) -> VastDocument {
                 let start_pos = end_pos.saturating_sub(tag_len);
                 let (line, col) = cursor.locate(input_bytes, start_pos);
 
-                let node = match parse_element(&e, line, col) {
+                let mut node = match parse_element(&e, line, col) {
                     Ok(node) => node,
                     Err(err) => {
                         parse_error = Some(err);
                         break;
                     }
                 };
+                if stack.is_empty() {
+                    if let ResolveResult::Bound(ns) = reader.resolver().resolve_element(e.name()).0
+                    {
+                        root_namespace = Some(ns.0.to_owned());
+                    }
+                } else if node.name == "HTMLResource" {
+                    node.foreign_html_resource = match reader.resolver().resolve_element(e.name()).0
+                    {
+                        ResolveResult::Unbound => root_namespace.is_some(),
+                        ResolveResult::Bound(ns) => root_namespace.as_deref() != Some(ns.0),
+                        ResolveResult::Unknown(_) => true,
+                    };
+                }
                 if empty {
                     if let Some(parent) = stack.last_mut() {
                         parent.children.push(node);

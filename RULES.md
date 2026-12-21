@@ -2,7 +2,7 @@
 
 Full reference documentation for every rule is at **[vastlint.org/docs/rules](https://vastlint.org/docs/rules/)**.
 
-246 rules across IAB VAST 2.0 – 4.4, VMAP 1.0, DAAST 1.0, and SIMID 1.0 – 1.1. Each rule has a stable ID, a default severity (`error` / `warning` / `info`), and a dedicated docs page with the spec reference, examples, and fix guidance.
+247 rules across IAB VAST 2.0 through 4.4, VMAP 1.0, DAAST 1.0, and SIMID 1.0 through 1.1. Each rule has a stable ID, a default severity (`error` / `warning` / `info`), and a dedicated docs page with the spec reference, examples, and fix guidance.
 
 The severity below is the default. A few rules resolve theirs from the document's declared version, because the schemas disagree about what is required: the `<Icon>` placement attributes are errors under VAST 3.0, which required them, and warnings under 4.x, whose XSDs declare them optional. `VAST-4.1-verification-vendor` and `VAST-4.1-js-resource-apiframework` behave the same way across 4.0 and 4.1. Config overrides always win over both.
 
@@ -211,7 +211,7 @@ Supplied standardized payloads are checked by default. Legacy tags do not need t
 
 ## VAST 4.4 rules (CTV Ad Portfolio)
 
-VAST 4.4 is a working-group draft, not a published spec. The CTV Ad Portfolio signaling guidance it accompanies **is** final (2026-07-22), so rules derived from the guidance carry more weight than rules derived from the draft schema. Nothing here errors unless the markup is malformed under any version.
+IAB Tech Lab published VAST 4.4 in July 2026. The [4.4.1 schema update](https://github.com/InteractiveAdvertisingBureau/VAST/releases/tag/v4.4.1) adds inline SIMID HTML and keeps `version="4.4"`.
 
 The NonLinear content model these rules cover is accepted on any VAST 4.x document, not only on `version="4.4"`, because every example in IAB's final guidance ships it on a 4.2 tag. The AdCOM signal rules also run on VAST 2.0, where the same five formats are delivered through `<Extension type="ctv_ad_portfolio">`.
 
@@ -219,7 +219,7 @@ The two `-format-mismatch` rules read the signals as a set. `plcmt`, `pos` and `
 
 | Rule | Severity | Description |
 |------|----------|-------------|
-| [VAST-4.4-version-attribute](https://vastlint.org/docs/rules/VAST-4.4-version-attribute/) | info | Document declares VAST 4.4, a working-group draft rather than a published spec |
+| [VAST-4.4-version-attribute](https://vastlint.org/docs/rules/VAST-4.4-version-attribute/) | info | VAST 4.4 and schema update 4.4.1 both use `version="4.4"` |
 | [VAST-4.4-nonlinear-no-renderable-asset](https://vastlint.org/docs/rules/VAST-4.4-nonlinear-no-renderable-asset/) | warning | `<NonLinear>` has a SIMID interactive file but no renderable fallback asset |
 | [VAST-4.4-nonlinear-mediafiles-empty](https://vastlint.org/docs/rules/VAST-4.4-nonlinear-mediafiles-empty/) | error | `<NonLinear>` `<MediaFiles>` contains no renderable or interactive asset |
 | [VAST-4.4-nonlinear-simid-iframe](https://vastlint.org/docs/rules/VAST-4.4-nonlinear-simid-iframe/) | info | `<IFrameResource apiFramework="SIMID">` is superseded by `<InteractiveCreativeFile>` in NonLinear |
@@ -254,7 +254,8 @@ The two `-format-mismatch` rules read the signals as a set. `plcmt`, `pos` and `
 | Rule | Severity | Description |
 |------|----------|-------------|
 | [SIMID-1.0-simid-type-required](https://vastlint.org/docs/rules/SIMID-1.0-simid-type-required/) | error | `<InteractiveCreativeFile apiFramework="SIMID">` must have `type="text/html"` |
-| [SIMID-1.0-simid-url-empty](https://vastlint.org/docs/rules/SIMID-1.0-simid-url-empty/) | error | `<InteractiveCreativeFile apiFramework="SIMID">` must contain a non-empty URL |
+| [VAST-4.4-simid-payload](https://vastlint.org/docs/rules/VAST-4.4-simid-payload/) | error | Use one supported URI or one non-empty `HTMLResource` in a SIMID `InteractiveCreativeFile` |
+| [SIMID-1.0-simid-url-empty](https://vastlint.org/docs/rules/SIMID-1.0-simid-url-empty/) | error | `<InteractiveCreativeFile apiFramework="SIMID">` requires a non-empty payload |
 | [SIMID-1.0-simid-url-https](https://vastlint.org/docs/rules/SIMID-1.0-simid-url-https/) | error | `<InteractiveCreativeFile>` SIMID URL must use HTTPS (not HTTP, javascript:, or file:) |
 | [SIMID-1.0-simid-url-data-html](https://vastlint.org/docs/rules/SIMID-1.0-simid-url-data-html/) | error | SIMID `data:` URI must declare `text/html` |
 | [SIMID-1.0-simid-apiframework-case](https://vastlint.org/docs/rules/SIMID-1.0-simid-apiframework-case/) | warning | `apiFramework` must be exactly `"SIMID"` (case-sensitive per SIMID §5) |

@@ -52,7 +52,7 @@ pub fn check(
             if let Some(creatives) = wrapper.child("Creatives") {
                 for (ci, creative) in creatives.children_named("Creative").enumerate() {
                     let cp = format!("{}/Wrapper/Creatives/Creative[{}]", ad_path, ci);
-                    check_nonlinear_ads(creative, &cp, ctx, issues);
+                    check_nonlinear_ads(creative, &cp, vast_version, ctx, issues);
                 }
             }
         }
@@ -86,13 +86,14 @@ fn check_inline(
 
         // NonLinear SIMID: <NonLinear apiFramework="SIMID"> or
         //                  <IFrameResource apiFramework="SIMID">
-        check_nonlinear_ads(creative, &cp, ctx, issues);
+        check_nonlinear_ads(creative, &cp, version, ctx, issues);
     }
 }
 
 fn check_nonlinear_ads(
     creative: &Node,
     cp: &str,
+    version: Option<&VastVersion>,
     ctx: &ValidationContext,
     issues: &mut Vec<Issue>,
 ) {
@@ -111,7 +112,9 @@ fn check_nonlinear_ads(
         let nonlinear_media_files = nl.child("MediaFiles");
         if let Some(mf) = nonlinear_media_files {
             let mf_path = format!("{}/MediaFiles", nl_path);
-            check_interactive_creative_files(mf, &mf_path, &nl_path, nl, false, None, ctx, issues);
+            check_interactive_creative_files(
+                mf, &mf_path, &nl_path, nl, false, version, ctx, issues,
+            );
         }
         let has_interactive_simid = nonlinear_media_files.is_some_and(|mf| {
             mf.children_named("InteractiveCreativeFile")
@@ -200,6 +203,10 @@ fn check_interactive_creative_files(
         let icf_path = format!("{}/InteractiveCreativeFile[{}]", mf_path, icf_i);
 
         let api = icf.attr("apiFramework");
+        let v44 = version == Some(&VastVersion::V4_4);
+        if v44 && !icf.children.is_empty() {
+            check_inline_payload(icf, &icf_path, ctx, issues);
+        }
         if !is_simid_intent(api) {
             continue;
         }
@@ -223,14 +230,24 @@ fn check_interactive_creative_files(
             );
         }
 
-        check_simid_url(
-            icf.text.trim(),
-            &icf_path,
-            icf,
-            SimidUrlRules::Linear,
-            ctx,
-            issues,
-        );
+        if !v44 || icf.children.is_empty() {
+            let uri = if v44 {
+                icf.text.as_str()
+            } else {
+                icf.text.trim()
+            };
+            if v44 && !uri.is_empty() && !simid_url_insecure(uri) && !supported_uri(uri) {
+                payload_error(
+                    icf,
+                    &icf_path,
+                    "Supply a valid HTTPS URL or a data: URI with a non-empty HTML payload",
+                    ctx,
+                    issues,
+                );
+            } else {
+                check_simid_url(uri, &icf_path, icf, SimidUrlRules::Linear, ctx, issues);
+            }
+        }
 
         // SIMID-1.0-simid-variable-duration-value
         // SIMID §5: "A third, optional attribute which may be included on the
@@ -312,6 +329,56 @@ fn check_interactive_creative_files(
     }
 }
 
+fn supported_uri(uri: &str) -> bool {
+    if is_data_uri(uri) {
+        return uri
+            .split_once(',')
+            .is_some_and(|(_, data)| !data.trim().is_empty());
+    }
+    !uri.chars().any(char::is_whitespace)
+        && url::Url::parse(uri).is_ok_and(|url| url.scheme() == "https" && url.has_host())
+}
+
+// Only direct character data is stored in Node.text. A URI alongside even an
+// empty HTMLResource is a conflict. Never choose one of the two payloads.
+fn check_inline_payload(file: &Node, path: &str, ctx: &ValidationContext, issues: &mut Vec<Issue>) {
+    let message = match file.children.as_slice() {
+        [html] if html.name == "HTMLResource" && !html.foreign_html_resource => {
+            super::schema::check_attrs(html, &format!("{path}/HTMLResource"), &[], ctx, issues);
+            if !is_simid_intent(file.attr("apiFramework")) {
+                "Inline HTMLResource requires apiFramework=\"SIMID\""
+            } else if !file.text.is_empty() {
+                "Choose one SIMID payload. Remove the URI text or remove the HTMLResource child"
+            } else if !html.children.is_empty() || html.text.is_empty() {
+                "HTMLResource must contain non-empty HTML as CDATA or XML-escaped text"
+            } else {
+                return;
+            }
+        }
+        _ => "InteractiveCreativeFile permits only one direct VAST HTMLResource child",
+    };
+    payload_error(file, path, message, ctx, issues);
+}
+
+fn payload_error(
+    file: &Node,
+    path: &str,
+    message: &'static str,
+    ctx: &ValidationContext,
+    issues: &mut Vec<Issue>,
+) {
+    emit(
+        ctx,
+        issues,
+        "VAST-4.4-simid-payload",
+        Severity::Error,
+        message,
+        Some(path.to_owned()),
+        "IAB VAST 4.4.1 SIMID implementation note",
+        Some(file),
+    );
+}
+
 /// Check an `<IFrameResource>` in a NonLinear SIMID element for type and URL.
 fn check_iframe_resource(
     iframe: &Node,
@@ -391,14 +458,14 @@ pub(super) fn check_simid_url(
     let (empty_id, empty_msg, https_id, https_msg, spec) = match kind {
         SimidUrlRules::Linear => (
             "SIMID-1.0-simid-url-empty",
-            "<InteractiveCreativeFile apiFramework=\"SIMID\"> must contain a URL — text content is empty",
+            "<InteractiveCreativeFile apiFramework=\"SIMID\"> has no payload. Supply a URI or, in VAST 4.4, one HTMLResource",
             "SIMID-1.0-simid-url-https",
             "<InteractiveCreativeFile> SIMID URL must use HTTPS; HTTP, javascript:, and file: URLs will not load in a sandboxed iframe",
             "IAB SIMID 1.0 §3.1",
         ),
         SimidUrlRules::Nonlinear => (
             "SIMID-1.1-iframe-simid-url-empty",
-            "<IFrameResource> in SIMID <NonLinear> must contain a URL — text content is empty",
+            "<IFrameResource> in SIMID <NonLinear> has no payload. Supply a URI or, in VAST 4.4, one HTMLResource",
             "SIMID-1.1-iframe-simid-url-https",
             "<IFrameResource> SIMID URL must use HTTPS; HTTP, javascript:, and file: URLs will not load in a sandboxed iframe",
             "IAB SIMID 1.1 §3.5.1",
@@ -466,7 +533,8 @@ fn is_simid_near_miss(api: Option<&str>) -> bool {
 }
 
 fn is_data_uri(url: &str) -> bool {
-    url.len() >= 5 && url[..5].eq_ignore_ascii_case("data:")
+    url.get(..5)
+        .is_some_and(|s| s.eq_ignore_ascii_case("data:"))
 }
 
 /// SIMID §3.1: the resource must be an HTML document. `data:` with any other
