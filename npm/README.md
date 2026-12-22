@@ -4,6 +4,8 @@
 
 VAST XML linter for JavaScript and TypeScript. Validates ad tags against IAB Tech Lab VAST 2.0 through 4.4, SIMID 1.0–1.2 interactive creatives, and VPAID detection. Powered by a Rust/WASM core.
 
+[VAST 4.4.1](https://vastlint.org/docs/vast-4-4/) uses `<VAST version="4.4">`. In a Linear or NonLinear SIMID `InteractiveCreativeFile`, supply a URI or a single non-empty `HTMLResource`. VASTlint 0.17.0 reports `VAST-4.4-simid-payload` if the payload is empty or mixes both forms.
+
 **Use this package when you need to:**
 - Validate VAST XML in Node.js, Vite, Webpack, Rollup, or Deno
 - Check SIMID `<InteractiveCreativeFile>` resources

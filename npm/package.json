@@ -1,7 +1,7 @@
 {
   "name": "vastlint",
   "version": "0.17.0",
-  "description": "Validate VAST 2.0\u20134.4, VMAP 1.0, and DAAST 1.0 ad tags against IAB specs. 247 rules. Rust/WASM core.",
+  "description": "Validate VAST 2.0 through 4.4, VMAP and DAAST XML with 247 Rust/WASM rules, including VAST 4.4.1 inline SIMID HTML checks.",
   "license": "Apache-2.0",
   "author": "Aleksander Sekowski <alex@vastlint.org>",
   "homepage": "https://vastlint.org",
