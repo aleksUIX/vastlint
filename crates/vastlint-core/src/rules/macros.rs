@@ -130,7 +130,7 @@ pub fn check(
         if let Some(inline) = ad.child("InLine") {
             walk(
                 inline,
-                &format!("{}/InLine", ad_path),
+                &mut format!("{}/InLine", ad_path),
                 v4_1_plus,
                 ctx,
                 issues,
@@ -139,7 +139,7 @@ pub fn check(
         if let Some(wrapper) = ad.child("Wrapper") {
             walk(
                 wrapper,
-                &format!("{}/Wrapper", ad_path),
+                &mut format!("{}/Wrapper", ad_path),
                 v4_1_plus,
                 ctx,
                 issues,
@@ -167,7 +167,7 @@ pub fn check(
 
 fn walk(
     node: &Node,
-    path: &str,
+    path: &mut String,
     v4_1_plus: bool,
     ctx: &ValidationContext,
     issues: &mut Vec<Issue>,
@@ -189,13 +189,11 @@ fn walk(
     }
 
     for (i, child) in node.children.iter().enumerate() {
-        walk(
-            child,
-            &format!("{}/{}[{}]", path, child.name, i),
-            v4_1_plus,
-            ctx,
-            issues,
-        );
+        use std::fmt::Write;
+        let n = path.len();
+        write!(path, "/{}[{}]", child.name, i).unwrap();
+        walk(child, path, v4_1_plus, ctx, issues);
+        path.truncate(n);
     }
 }
 

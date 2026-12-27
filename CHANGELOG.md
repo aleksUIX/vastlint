@@ -10,6 +10,29 @@ GitHub Releases: <https://github.com/aleksUIX/vastlint/releases>
 
 - **`vastlint-cli` moved to [vastlint-tools](https://github.com/aleksUIX/vastlint-tools).** This repository keeps the engine, FFI, ABI, WASM, NIF and gRPC server. CLI tags in the tools repository publish the crate, binaries, container image and Homebrew formula. The gRPC conformance test remains here and runs when `VASTLINT_BIN` or a `vastlint` binary on `PATH` is available.
 
+## [0.18.0] - 2026-12-27
+
+### Wrapper inspection preserves query parameters
+
+Inspection now decodes XML references across text and CDATA segments. An empty `VASTAdTagURI` no longer picks up the next impression pixel. Duplicate URI fields leave the next hop unset. Inspection observes the parser’s document size, element count and depth limits.
+
+Inspection reads embedded VAST ads in VMAP, recognizes DAAST audio redirects and counts legacy verification trackers in VAST 2.0, 3.0 and 4.0. VMAP break trackers and private extension events stay out of ad counts. A JSON-escaped VAST response must decode to well-formed XML before inspection returns a redirect.
+
+### Repairs preserve unrelated XML
+
+HTTPS upgrades target the leading scheme in supported URL fields. The fixer leaves namespace declarations, comments, redirect parameters and inline HTML intact. It removes `conditionalAd` only from `Ad` start tags and leaves malformed XML unchanged.
+
+### Validation catches more malformed responses
+
+- [`VAST-2.0-root-unknown-child`](https://github.com/aleksUIX/vastlint/blob/v0.18.0/docs/vast-root-children.md) flags misspelled elements such as `Ads` directly under `VAST`. The catalog now contains 248 rules.
+- The existing ad response rule catches two `InLine` or two `Wrapper` children in one ad. An empty wrapper URI produces a single URL error.
+- Foreign attributes no longer satisfy required VAST attributes. Embedded SIMID HTML uses the namespace of its own VAST document inside VMAP.
+- Character references preserve internal whitespace in durations and other values. HTTP warnings recognize mixed-case schemes.
+
+### Validation reuses path buffers
+
+On macOS arm64, validation of the 170 XML fixtures took 4.56 ms per pass on 0.17.0 and 4.36 ms on 0.18.0. That is 4.5% less time and 17.9% fewer allocation calls. The single wrapper fixture took 24.1% less time to inspect and 23.8% less time to repair. The DAAST fixture took 5.5% more time to validate. These are local medians from 128 paired batches per workload across four release-mode runs.
+
 ## [0.17.0] - 2026-12-21
 
 ### VAST 4.4.1 adds inline SIMID HTML

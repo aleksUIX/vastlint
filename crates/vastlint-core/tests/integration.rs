@@ -2495,7 +2495,7 @@ fn linear_with_quartile_tracking_does_not_fire() {
 fn all_rules_catalog_has_expected_count() {
     assert_eq!(
         vastlint_core::all_rules().len(),
-        247,
+        248,
         "catalog count changed — update this assertion and bump RULES.md"
     );
 }

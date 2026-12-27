@@ -54,31 +54,9 @@
 //! assert!(result.xml.contains("https://cdn.example.com/ad.mp4"));
 //! ```
 
+use crate::parse::Node;
+use crate::rules::security::{is_http_url, URL_ELEMENTS};
 use crate::{Issue, ValidationContext};
-
-/// All element names whose text content is a URL (used to classify which
-/// HTTPS rule ID to report in AppliedFix). SIMID containers are classified
-/// separately so those upgrades credit the SIMID rules.
-const URL_TEXT_ELEMENTS: &[&str] = &[
-    "MediaFile",
-    "Impression",
-    "Error",
-    "ClickThrough",
-    "ClickTracking",
-    "CustomClick",
-    "IconClickThrough",
-    "IconClickTracking",
-    "IconViewTracking",
-    "NonLinearClickThrough",
-    "NonLinearClickTracking",
-    "CompanionClickThrough",
-    "CompanionClickTracking",
-    "Viewable",
-    "NotViewable",
-    "ViewUndetermined",
-    "VASTAdTagURI",
-    "Tracking",
-];
 
 // ── Public types ──────────────────────────────────────────────────────────────
 
@@ -122,63 +100,52 @@ pub fn fix(input: &str) -> FixResult {
 /// Use this when you need to declare wrapper chain depth or override rule
 /// severity. For simple repair, prefer [`fix`].
 pub fn fix_with_context(input: &str, context: ValidationContext) -> FixResult {
-    let mut xml = input.to_owned();
-    let mut applied: Vec<AppliedFix> = Vec::new();
-    let pre_doc = crate::parse::parse(input);
-
-    // ── HTTPS upgrade ─────────────────────────────────────────────────────────
-    // Case-insensitive http:// → https://. https:// is not a match.
-    let (upgraded, http_count) = upgrade_http_schemes(&xml);
-    if http_count > 0 {
-        let hits = classify_http_urls(&pre_doc.root);
-        xml = upgraded;
-
-        if hits.mediafile > 0 {
-            applied.push(AppliedFix {
-                rule_id: "VAST-2.0-mediafile-https",
-                description: format!("Upgraded {} HTTP URL(s) to HTTPS", hits.mediafile),
-                path: "/VAST".to_owned(),
-            });
-        }
-        if hits.tracking > 0 {
-            applied.push(AppliedFix {
-                rule_id: "VAST-2.0-tracking-https",
-                description: format!("Upgraded {} HTTP URL(s) to HTTPS", hits.tracking),
-                path: "/VAST".to_owned(),
-            });
-        }
-        if hits.simid_icf > 0 {
-            applied.push(AppliedFix {
-                rule_id: "SIMID-1.0-simid-url-https",
-                description: format!(
-                    "Upgraded {} SIMID InteractiveCreativeFile URL(s) from HTTP to HTTPS",
-                    hits.simid_icf
-                ),
-                path: "/VAST".to_owned(),
-            });
-        }
-        if hits.simid_iframe > 0 {
-            applied.push(AppliedFix {
-                rule_id: "SIMID-1.1-iframe-simid-url-https",
-                description: format!(
-                    "Upgraded {} SIMID IFrameResource URL(s) from HTTP to HTTPS",
-                    hits.simid_iframe
-                ),
-                path: "/VAST".to_owned(),
-            });
-        }
+    let doc = crate::parse::parse(input);
+    let mut applied = Vec::new();
+    let mut edits = Edits::default();
+    let xml = if doc.parse_error.is_none() && rewrite(input, &doc.root, &mut edits) {
+        std::mem::take(&mut edits.xml)
+    } else {
+        // Never commit a partial repair when the source and tree disagree.
+        edits = Edits::default();
+        input.to_owned()
+    };
+    let hits = edits.http;
+    if hits.mediafile > 0 {
+        applied.push(AppliedFix {
+            rule_id: "VAST-2.0-mediafile-https",
+            description: format!("Upgraded {} HTTP URL(s) to HTTPS", hits.mediafile),
+            path: "/VAST".to_owned(),
+        });
     }
-
-    // ── SIMID attribute rewrites and missing type ─────────────────────────────
-    let parsed_icf = count_named(&pre_doc.root, "InteractiveCreativeFile");
-    let parsed_iframe = count_named(&pre_doc.root, "IFrameResource");
-    let scanned_icf = count_start_tags(&xml, "InteractiveCreativeFile");
-    let scanned_iframe = count_start_tags(&xml, "IFrameResource");
-    let tag_fixes = rewrite_simid_tags(
-        &xml,
-        parsed_icf == scanned_icf,
-        parsed_iframe == scanned_iframe,
-    );
+    if hits.tracking > 0 {
+        applied.push(AppliedFix {
+            rule_id: "VAST-2.0-tracking-https",
+            description: format!("Upgraded {} HTTP URL(s) to HTTPS", hits.tracking),
+            path: "/VAST".to_owned(),
+        });
+    }
+    if hits.simid_icf > 0 {
+        applied.push(AppliedFix {
+            rule_id: "SIMID-1.0-simid-url-https",
+            description: format!(
+                "Upgraded {} SIMID InteractiveCreativeFile URL(s) from HTTP to HTTPS",
+                hits.simid_icf
+            ),
+            path: "/VAST".to_owned(),
+        });
+    }
+    if hits.simid_iframe > 0 {
+        applied.push(AppliedFix {
+            rule_id: "SIMID-1.1-iframe-simid-url-https",
+            description: format!(
+                "Upgraded {} SIMID IFrameResource URL(s) from HTTP to HTTPS",
+                hits.simid_iframe
+            ),
+            path: "/VAST".to_owned(),
+        });
+    }
+    let tag_fixes = edits.simid;
     if tag_fixes.apiframework > 0 {
         applied.push(AppliedFix {
             rule_id: "SIMID-1.0-simid-apiframework-case",
@@ -219,17 +186,12 @@ pub fn fix_with_context(input: &str, context: ValidationContext) -> FixResult {
             path: "/VAST".to_owned(),
         });
     }
-    xml = tag_fixes.xml;
-
-    // ── conditionalAd removal ─────────────────────────────────────────────────
-    let without_cond = remove_conditional_ad_attr(&xml);
-    if without_cond != xml {
+    if edits.conditional_ad {
         applied.push(AppliedFix {
             rule_id: "VAST-4.0-conditionalad",
             description: "Removed deprecated conditionalAd attribute from <Ad>".to_owned(),
             path: "/VAST".to_owned(),
         });
-        xml = without_cond;
     }
 
     let remaining = crate::validate_with_context(&xml, context).issues;
@@ -243,6 +205,7 @@ pub fn fix_with_context(input: &str, context: ValidationContext) -> FixResult {
 
 // ── HTTP scheme ───────────────────────────────────────────────────────────────
 
+#[derive(Default)]
 struct HttpHits {
     mediafile: usize,
     tracking: usize,
@@ -250,144 +213,143 @@ struct HttpHits {
     simid_iframe: usize,
 }
 
-fn upgrade_http_schemes(xml: &str) -> (String, usize) {
-    let bytes = xml.as_bytes();
-    let mut out = String::with_capacity(xml.len() + 8);
-    let mut i = 0;
-    let mut count = 0;
-    while i < bytes.len() {
-        if starts_with_http_scheme(&bytes[i..]) {
-            out.push_str("https://");
-            i += 7;
-            count += 1;
-        } else {
-            let ch = xml[i..].chars().next().unwrap();
-            out.push(ch);
-            i += ch.len_utf8();
+impl HttpHits {
+    fn target(&mut self, node: &Node, inherited_simid: bool) -> Option<&mut usize> {
+        if !node.children.is_empty() || !is_http_url(&node.text) {
+            return None;
         }
-    }
-    (out, count)
-}
-
-fn starts_with_http_scheme(bytes: &[u8]) -> bool {
-    bytes.len() >= 7 && bytes[..7].eq_ignore_ascii_case(b"http://")
-}
-
-fn is_http_url(text: &str) -> bool {
-    starts_with_http_scheme(text.as_bytes())
-}
-
-fn classify_http_urls(node: &crate::parse::Node) -> HttpHits {
-    let mut hits = HttpHits {
-        mediafile: 0,
-        tracking: 0,
-        simid_icf: 0,
-        simid_iframe: 0,
-    };
-    classify_http_urls_walk(node, false, &mut hits);
-    hits
-}
-
-fn classify_http_urls_walk(node: &crate::parse::Node, parent_nl_simid: bool, hits: &mut HttpHits) {
-    let nl_simid = if node.name == "NonLinear" {
-        is_simid_intent(node.attr("apiFramework"))
-    } else {
-        parent_nl_simid
-    };
-
-    if is_http_url(&node.text) {
         match node.name.as_str() {
-            "MediaFile" => hits.mediafile += 1,
+            "MediaFile" => Some(&mut self.mediafile),
             "InteractiveCreativeFile" if is_simid_intent(node.attr("apiFramework")) => {
-                hits.simid_icf += 1;
+                Some(&mut self.simid_icf)
             }
-            "IFrameResource" if is_simid_intent(node.attr("apiFramework")) || parent_nl_simid => {
-                hits.simid_iframe += 1;
+            "IFrameResource" if inherited_simid || is_simid_intent(node.attr("apiFramework")) => {
+                Some(&mut self.simid_iframe)
             }
-            name if URL_TEXT_ELEMENTS.contains(&name) => hits.tracking += 1,
-            _ => {}
+            "Tracking" => Some(&mut self.tracking),
+            name if URL_ELEMENTS.contains(&name) => Some(&mut self.tracking),
+            _ => None,
         }
     }
-
-    for child in &node.children {
-        classify_http_urls_walk(child, nl_simid, hits);
-    }
 }
 
-fn count_named(node: &crate::parse::Node, name: &str) -> usize {
-    let mut n = usize::from(node.name == name);
-    for child in &node.children {
-        n += count_named(child, name);
-    }
-    n
-}
-
-fn count_start_tags(xml: &str, local: &str) -> usize {
-    let mut count = 0;
-    for piece in Scanner::new(xml) {
-        if matches!(piece, XmlPiece::Start(tag) if tag.local_name == local) {
-            count += 1;
-        }
-    }
-    count
-}
-
-// ── SIMID tag rewrites ────────────────────────────────────────────────────────
-
+#[derive(Default)]
 struct SimidTagFixes {
-    xml: String,
     apiframework: usize,
     variable_duration: usize,
     icf_type: usize,
     iframe_type: usize,
 }
 
-fn rewrite_simid_tags(xml: &str, allow_icf_type: bool, allow_iframe_type: bool) -> SimidTagFixes {
-    let mut out = String::with_capacity(xml.len() + 64);
-    let mut apiframework = 0;
-    let mut variable_duration = 0;
-    let mut icf_type = 0;
-    let mut iframe_type = 0;
-    let mut nonlinear_simid: Vec<bool> = Vec::new();
+#[derive(Default)]
+struct Edits {
+    xml: String,
+    http: HttpHits,
+    simid: SimidTagFixes,
+    conditional_ad: bool,
+}
 
+// Walk the lossless source and parsed elements together. The tree decides
+// which values may change. The scanner preserves original quoting and CDATA.
+fn rewrite(xml: &str, root: &Node, edits: &mut Edits) -> bool {
+    edits.xml.reserve(xml.len());
+    let mut stack = Vec::new();
+    let mut children = std::slice::from_ref(root).iter();
+    let mut opaque = false;
+    let mut url: Option<&mut usize> = None;
     for piece in Scanner::new(xml) {
         match piece {
             XmlPiece::Start(tag) => {
-                let (rewritten, stats) = rewrite_start_tag(
-                    tag.raw,
+                let Some(node) = children.next() else {
+                    return false;
+                };
+                if node.name != tag.local_name {
+                    return false;
+                }
+                let parent: Option<&Node> = stack.last().map(|&(node, _, _)| node);
+                let skip = opaque
+                    || node.foreign_root_child
+                    || matches!(tag.local_name, "HTMLResource" | "AdParameters")
+                    || (matches!(tag.local_name, "Extension" | "CreativeExtension")
+                        && !node.is_standardised_iab_extension()
+                        && crate::extensions::ctv_extension_type(node).is_none());
+                let in_nonlinear = parent.filter(|p| p.name == "NonLinear");
+                let inherited =
+                    in_nonlinear.is_some_and(|p| is_simid_intent(p.attr("apiFramework")));
+                if skip {
+                    edits.xml.push_str(tag.raw);
+                } else if tag.local_name == "Ad" && node.attr("conditionalAd").is_some() {
+                    let clean = remove_conditional_ad_attr(tag.raw);
+                    edits.conditional_ad |= clean != tag.raw;
+                    edits.xml.push_str(&clean);
+                } else if matches!(
                     tag.local_name,
-                    allow_icf_type,
-                    allow_iframe_type,
-                    nonlinear_simid.last().copied().unwrap_or(false),
-                    !nonlinear_simid.is_empty(),
-                );
-                apiframework += usize::from(stats.apiframework);
-                variable_duration += usize::from(stats.variable_duration);
-                icf_type += usize::from(stats.icf_type);
-                iframe_type += usize::from(stats.iframe_type);
-                out.push_str(&rewritten);
-
-                if tag.local_name == "NonLinear" && !tag.self_closing {
-                    nonlinear_simid.push(is_simid_intent(attr_value(&rewritten, "apiFramework")));
+                    "InteractiveCreativeFile" | "NonLinear" | "IFrameResource"
+                ) {
+                    let (rewritten, stats) = rewrite_start_tag(
+                        tag.raw,
+                        tag.local_name,
+                        inherited,
+                        in_nonlinear.is_some(),
+                    );
+                    edits.simid.apiframework += usize::from(stats.apiframework);
+                    edits.simid.variable_duration += usize::from(stats.variable_duration);
+                    edits.simid.icf_type += usize::from(stats.icf_type);
+                    edits.simid.iframe_type += usize::from(stats.iframe_type);
+                    edits.xml.push_str(&rewritten);
+                } else {
+                    edits.xml.push_str(tag.raw);
+                }
+                if !tag.self_closing {
+                    stack.push((node, children, opaque));
+                    children = node.children.iter();
+                    opaque = skip;
+                    url = if skip {
+                        None
+                    } else {
+                        edits.http.target(node, inherited)
+                    };
                 }
             }
             XmlPiece::End { local_name, raw } => {
-                if local_name == "NonLinear" {
-                    nonlinear_simid.pop();
+                let Some((node, siblings, was_opaque)) = stack.pop() else {
+                    return false;
+                };
+                if node.name != local_name || children.len() != 0 {
+                    return false;
                 }
-                out.push_str(raw);
+                children = siblings;
+                opaque = was_opaque;
+                url = None;
+                edits.xml.push_str(raw);
             }
-            XmlPiece::Other(s) => out.push_str(s),
+            XmlPiece::Other(raw) => {
+                // Only the first nonblank text may start a URL. Never
+                // change a nested redirect parameter in a later segment.
+                if url.is_some() && !raw.starts_with("<!--") && !raw.starts_with("<?") {
+                    let text = raw
+                        .strip_prefix("<![CDATA[")
+                        .and_then(|s| s.strip_suffix("]]>"))
+                        .unwrap_or(raw);
+                    let trimmed = text.trim_start();
+                    if !trimmed.is_empty() {
+                        if let Some(count) = url.take().filter(|_| is_http_url(trimmed)) {
+                            let start = if raw.starts_with("<![CDATA[") { 9 } else { 0 }
+                                + text.len()
+                                - trimmed.len();
+                            edits.xml.push_str(&raw[..start]);
+                            edits.xml.push_str("https://");
+                            edits.xml.push_str(&raw[start + 7..]);
+                            *count += 1;
+                            continue;
+                        }
+                    }
+                }
+                edits.xml.push_str(raw);
+            }
         }
     }
-
-    SimidTagFixes {
-        xml: out,
-        apiframework,
-        variable_duration,
-        icf_type,
-        iframe_type,
-    }
+    stack.is_empty() && children.len() == 0
 }
 
 #[derive(Default)]
@@ -401,8 +363,6 @@ struct TagFixStats {
 fn rewrite_start_tag(
     raw: &str,
     local_name: &str,
-    allow_icf_type: bool,
-    allow_iframe_type: bool,
     in_simid_nonlinear: bool,
     inside_nonlinear: bool,
 ) -> (String, TagFixStats) {
@@ -421,14 +381,13 @@ fn rewrite_start_tag(
             tag = set_quoted_attr_value(&tag, "variableDuration", "true");
             stats.variable_duration = true;
         }
-        if allow_icf_type && !has_attr(&tag, "type") {
+        if !has_attr(&tag, "type") {
             tag = insert_attr_before_close(&tag, "type=\"text/html\"");
             stats.icf_type = true;
         }
     }
 
     if local_name == "IFrameResource"
-        && allow_iframe_type
         && inside_nonlinear
         && (simid || in_simid_nonlinear)
         && !has_attr(&tag, "type")
@@ -456,6 +415,7 @@ fn is_true_intent(v: &str) -> bool {
 // ── Opening-tag attribute helpers ─────────────────────────────────────────────
 
 struct AttrSpan<'a> {
+    name_start: usize,
     name: &'a str,
     value: &'a str,
     value_range: std::ops::Range<usize>,
@@ -493,6 +453,7 @@ fn attrs_in(raw: &str) -> Vec<AttrSpan<'_>> {
         i = skip_ws(raw, i);
         if i >= raw.len() || raw.as_bytes()[i] != b'=' {
             out.push(AttrSpan {
+                name_start,
                 name,
                 value: "",
                 value_range: i..i,
@@ -512,6 +473,7 @@ fn attrs_in(raw: &str) -> Vec<AttrSpan<'_>> {
             let close = rest.find(quote as char).unwrap_or(rest.len());
             let val_end = val_start + close;
             out.push(AttrSpan {
+                name_start,
                 name,
                 value: &raw[val_start..val_end],
                 value_range: val_start..val_end,
@@ -528,6 +490,7 @@ fn attrs_in(raw: &str) -> Vec<AttrSpan<'_>> {
                 i += 1;
             }
             out.push(AttrSpan {
+                name_start,
                 name,
                 value: &raw[val_start..i],
                 value_range: val_start..i,
@@ -771,35 +734,15 @@ fn find_tag_close(xml: &str, mut i: usize) -> Option<usize> {
     None
 }
 
-/// Remove `conditionalAd="..."` or `conditionalAd='...'` from any tag in the
-/// raw XML string. Uses a simple state-machine scan to avoid regex dependency.
-fn remove_conditional_ad_attr(input: &str) -> String {
-    const NEEDLE: &str = "conditionalAd=";
-    let mut out = String::with_capacity(input.len());
-    let mut rest = input;
-    while !rest.is_empty() {
-        if rest.starts_with(NEEDLE) {
-            while out.ends_with(' ') || out.ends_with('\t') {
-                out.pop();
-            }
-            rest = &rest[NEEDLE.len()..];
-            if let Some(quote_char) = rest.chars().next() {
-                if quote_char == '"' || quote_char == '\'' {
-                    rest = &rest[quote_char.len_utf8()..];
-                    let close = rest.find(quote_char).unwrap_or(rest.len());
-                    rest = &rest[close..];
-                    if rest.starts_with(quote_char) {
-                        rest = &rest[quote_char.len_utf8()..];
-                    }
-                }
-            }
-        } else {
-            let ch = rest.chars().next().unwrap();
-            out.push(ch);
-            rest = &rest[ch.len_utf8()..];
-        }
-    }
-    out
+fn remove_conditional_ad_attr(raw: &str) -> String {
+    let Some(attr) = attrs_in(raw)
+        .into_iter()
+        .find(|a| a.name == "conditionalAd" && a.quoted)
+    else {
+        return raw.to_owned();
+    };
+    let before = raw[..attr.name_start].trim_end_matches([' ', '\t']);
+    format!("{}{}", before, &raw[attr.value_range.end + 1..])
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

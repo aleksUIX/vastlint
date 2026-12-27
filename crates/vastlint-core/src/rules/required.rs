@@ -147,43 +147,34 @@ fn check_ad(
     // VAST-2.0-ad-has-inline-or-wrapper
     // Spec (all versions): each <Ad> must contain exactly one <InLine> or one
     // <Wrapper>.
-    let has_inline = ad.has_child("InLine");
-    let has_wrapper = ad.has_child("Wrapper");
-
-    if !has_inline && !has_wrapper {
+    let mut inlines = ad.children_named("InLine");
+    let mut wrappers = ad.children_named("Wrapper");
+    let inline = inlines.next();
+    let wrapper = wrappers.next();
+    let problem = match (inline, wrapper) {
+        (None, None) => Some("<Ad> must contain either <InLine> or <Wrapper>"),
+        (Some(_), Some(_)) => Some("<Ad> must not contain both <InLine> and <Wrapper>"),
+        _ if inlines.next().is_some() || wrappers.next().is_some() => {
+            Some("<Ad> must contain exactly one <InLine> or <Wrapper>")
+        }
+        _ => None,
+    };
+    if let Some(message) = problem {
         emit(
             ctx,
             issues,
             "VAST-2.0-ad-has-inline-or-wrapper",
             Severity::Error,
-            "<Ad> must contain either <InLine> or <Wrapper>",
+            message,
             Some(path.clone()),
             "IAB VAST 2.0 §2.2",
             Some(ad),
         );
-        return;
     }
-
-    if has_inline && has_wrapper {
-        emit(
-            ctx,
-            issues,
-            "VAST-2.0-ad-has-inline-or-wrapper",
-            Severity::Error,
-            "<Ad> must not contain both <InLine> and <Wrapper>",
-            Some(path.clone()),
-            "IAB VAST 2.0 §2.2",
-            Some(ad),
-        )
-    }
-
-    if has_inline {
-        let inline = ad.child("InLine").unwrap();
+    if let Some(inline) = inline {
         check_inline(inline, &path, version, ctx, issues);
     }
-
-    if has_wrapper {
-        let wrapper = ad.child("Wrapper").unwrap();
+    if let Some(wrapper) = wrapper {
         check_wrapper(wrapper, &path, version, ctx, issues);
     }
 }
@@ -1116,7 +1107,7 @@ pub(super) fn check_verification_resource(
         }
 
         let js_url = js.text.trim();
-        if is_omid_verification && js_url.starts_with("http://") {
+        if is_omid_verification && super::security::is_http_url(js_url) {
             emit(
                 ctx,
                 issues,
@@ -1191,7 +1182,7 @@ pub(super) fn check_verification_resource(
         }
 
         let exec_ref = exec.text.trim();
-        if is_omid_verification && exec_ref.starts_with("http://") {
+        if is_omid_verification && super::security::is_http_url(exec_ref) {
             emit(
                 ctx,
                 issues,

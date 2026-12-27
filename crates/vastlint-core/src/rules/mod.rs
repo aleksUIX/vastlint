@@ -169,6 +169,7 @@ pub static CATALOG: &[RuleMeta] = &[
     // schema.rs
     RuleMeta { id: "VAST-2.0-text-only-element",       default_severity: Severity::Error,   description: "Text-only element contains a child element",                                                    source: VastXsd  },
     RuleMeta { id: "VAST-2.0-unknown-attribute",       default_severity: Severity::Warning, description: "Element has an attribute not defined in the VAST spec",                                         source: VastXsd  },
+    RuleMeta { id: "VAST-2.0-root-unknown-child",      default_severity: Severity::Error,   description: "<VAST> contains an unrecognised child element",                                                 source: VastXsd },
     RuleMeta { id: "VAST-2.0-inline-unknown-child",    default_severity: Severity::Error,   description: "<InLine> contains an unrecognised child element",                                               source: VastXsd  },
     RuleMeta { id: "VAST-2.0-wrapper-unknown-child",   default_severity: Severity::Error,   description: "<Wrapper> contains an unrecognised child element",                                              source: VastXsd  },
     RuleMeta { id: "VAST-2.0-creatives-unknown-child", default_severity: Severity::Error,   description: "<Creatives> may only contain <Creative> elements",                                              source: VastXsd  },

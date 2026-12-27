@@ -2,7 +2,7 @@
 
 Full reference documentation for every rule is at **[vastlint.org/docs/rules](https://vastlint.org/docs/rules/)**.
 
-247 rules across IAB VAST 2.0 through 4.4, VMAP 1.0, DAAST 1.0, and SIMID 1.0 through 1.1. Each rule has a stable ID, a default severity (`error` / `warning` / `info`), and a dedicated docs page with the spec reference, examples, and fix guidance.
+248 rules across IAB VAST 2.0 through 4.4, VMAP 1.0, DAAST 1.0, and SIMID 1.0 through 1.1. Each rule has a stable ID, a default severity (`error` / `warning` / `info`), and a dedicated docs page with the spec reference, examples, and fix guidance.
 
 The severity below is the default. A few rules resolve theirs from the document's declared version, because the schemas disagree about what is required: the `<Icon>` placement attributes are errors under VAST 3.0, which required them, and warnings under 4.x, whose XSDs declare them optional. `VAST-4.1-verification-vendor` and `VAST-4.1-js-resource-apiframework` behave the same way across 4.0 and 4.1. Config overrides always win over both.
 
@@ -39,6 +39,7 @@ The severity below is the default. A few rules resolve theirs from the document'
 | [VAST-2.0-duplicate-singular-element](https://vastlint.org/docs/rules/VAST-2.0-duplicate-singular-element/) | error | Element appears more than once where the spec allows a single occurrence |
 | [VAST-2.0-text-only-element](https://vastlint.org/docs/rules/VAST-2.0-text-only-element/) | error | Text-only element contains a child element |
 | [VAST-2.0-unknown-attribute](https://vastlint.org/docs/rules/VAST-2.0-unknown-attribute/) | warning | Attribute not defined in the VAST spec |
+| [VAST-2.0-root-unknown-child](docs/vast-root-children.md) | error | `<VAST>` contains an unrecognised child element |
 | [VAST-2.0-inline-unknown-child](https://vastlint.org/docs/rules/VAST-2.0-inline-unknown-child/) | error | `<InLine>` contains an unrecognised child element |
 | [VAST-2.0-wrapper-unknown-child](https://vastlint.org/docs/rules/VAST-2.0-wrapper-unknown-child/) | error | `<Wrapper>` contains an unrecognised child element |
 | [VAST-2.0-creatives-unknown-child](https://vastlint.org/docs/rules/VAST-2.0-creatives-unknown-child/) | error | `<Creatives>` may only contain `<Creative>` elements |

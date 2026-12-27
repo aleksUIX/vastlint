@@ -102,7 +102,7 @@ export declare function validateWithOptions(
 ): ValidationResult;
 
 /**
- * Extract creative and wrapper metadata from a single VAST XML document.
+ * Extract creative and wrapper metadata from VAST, DAAST or VAST embedded in VMAP.
  */
 export declare function inspectDocument(xml: string): InspectDocumentResult;
 

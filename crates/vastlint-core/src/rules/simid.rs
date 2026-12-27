@@ -549,12 +549,12 @@ fn data_uri_is_html(url: &str) -> bool {
 }
 
 fn simid_url_insecure(url: &str) -> bool {
-    let lower = url.to_ascii_lowercase();
-    lower.starts_with("http://")
-        || lower.starts_with("javascript:")
-        || lower.starts_with("file:")
-        || lower.starts_with("ftp://")
-        || lower.starts_with("ws://")
+    ["http://", "javascript:", "file:", "ftp://", "ws://"]
+        .iter()
+        .any(|prefix| {
+            url.get(..prefix.len())
+                .is_some_and(|s| s.eq_ignore_ascii_case(prefix))
+        })
 }
 
 #[cfg(test)]

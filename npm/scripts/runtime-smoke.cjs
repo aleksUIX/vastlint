@@ -95,3 +95,39 @@ test('packaged runtime short-circuits malformed fixtures to parse error only', (
     assert.deepEqual(ids, ['VAST-2.0-parse-error'], `${name} should only emit VAST-2.0-parse-error, got ${ids.join(', ')}`);
   }
 });
+
+test('wrapper inspection keeps query parameters and never substitutes a pixel', () => {
+  const wrapper = (uri) => readFixture('valid_4.2.xml')
+    .replace('<![CDATA[https://example.com/vast.xml]]>', uri);
+  const xml = wrapper('https://example.com/vast?a=1&amp;b=2');
+  assert.equal(vastlint.inspectDocument(xml).wrapperUri, 'https://example.com/vast?a=1&b=2');
+  assert.equal(vastlint.inspectDocument(wrapper('')).wrapperUri ?? null, null);
+});
+
+test('repairs preserve the VAST namespace and the root rule is discoverable', () => {
+  const xml = '<VAST xmlns="http://www.iab.com/VAST" version="4.2"><Ads/></VAST>';
+  assert.equal(vastlint.fix(xml).xml, xml);
+  const id = 'VAST-2.0-root-unknown-child';
+  assert.ok(vastlint.rules().some((rule) => rule.id === id));
+  assert.deepEqual(issueIds(vastlint.validate(xml)), [id]);
+});
+
+test('VMAP counts legacy verification trackers inside VAST and skips break trackers', () => {
+  const xml = `<VMAP><AdBreak><AdSource><VASTAdData>
+    <VAST version="3.0"><Ad><InLine><Extensions><Extension type="AdVerifications">
+      <AdVerifications><Verification><TrackingEvents>
+        <Tracking event="verificationNotExecuted">https://example.org/verify</Tracking>
+      </TrackingEvents></Verification></AdVerifications>
+    </Extension></Extensions></InLine></Ad></VAST>
+  </VASTAdData></AdSource><TrackingEvents><Tracking event="breakStart"/></TrackingEvents></AdBreak></VMAP>`;
+  const meta = vastlint.inspectDocument(xml);
+  assert.equal(meta.adType, 'InLine');
+  assert.equal(meta.trackingEventCount, 1);
+});
+
+test('DAAST wrappers use the audio redirect', () => {
+  const xml = '<DAAST version="1.0"><Ad><Wrapper><DAASTAdTagURI>https://example.org/audio</DAASTAdTagURI></Wrapper></Ad></DAAST>';
+  const meta = vastlint.inspectDocument(xml);
+  assert.equal(meta.adType, 'Wrapper');
+  assert.equal(meta.wrapperUri, 'https://example.org/audio');
+});

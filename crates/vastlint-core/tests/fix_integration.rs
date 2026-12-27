@@ -755,7 +755,13 @@ fn fix_simid_iframe_http_pattern_a_credits_simid_rule() {
     assert!(result
         .xml
         .contains("https://creative.example.com/simid.html"));
-    assert!(!result.xml.contains("HTTP://"));
+    assert_eq!(
+        result.xml,
+        xml.replace(
+            "HTTP://creative.example.com",
+            "https://creative.example.com"
+        )
+    );
 }
 
 #[test]

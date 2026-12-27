@@ -8,6 +8,31 @@ use super::emit;
 use crate::parse::{Node, VastDocument};
 use crate::{DetectedVersion, Issue, Severity, ValidationContext};
 
+pub(crate) const URL_ELEMENTS: &[&str] = &[
+    "Impression",
+    "Error",
+    "ClickThrough",
+    "ClickTracking",
+    "CustomClick",
+    "IconClickThrough",
+    "IconClickTracking",
+    "IconViewTracking",
+    "NonLinearClickThrough",
+    "NonLinearClickTracking",
+    "CompanionClickThrough",
+    "CompanionClickTracking",
+    "Viewable",
+    "NotViewable",
+    "ViewUndetermined",
+    "VASTAdTagURI",
+];
+
+pub(crate) fn is_http_url(value: &str) -> bool {
+    value
+        .get(..7)
+        .is_some_and(|s| s.eq_ignore_ascii_case("http://"))
+}
+
 pub fn check(
     doc: &VastDocument,
     _version: &DetectedVersion,
@@ -20,52 +45,29 @@ pub fn check(
         let ad_path = format!("/VAST/Ad[{}]", ad_idx);
 
         if let Some(inline) = ad.child("InLine") {
-            check_url_elements(inline, &format!("{}/InLine", ad_path), ctx, issues);
+            check_url_elements(inline, &mut format!("{}/InLine", ad_path), ctx, issues);
         }
         if let Some(wrapper) = ad.child("Wrapper") {
-            check_url_elements(wrapper, &format!("{}/Wrapper", ad_path), ctx, issues);
-            // VASTAdTagURI must be a valid URL.
-            if let Some(uri_node) = wrapper.child("VASTAdTagURI") {
-                check_url_value(
-                    &uri_node.text,
-                    &format!("{}/Wrapper/VASTAdTagURI", ad_path),
-                    ctx,
-                    issues,
-                );
-            }
+            check_url_elements(wrapper, &mut format!("{}/Wrapper", ad_path), ctx, issues);
         }
     }
 }
 
 /// Recursively check all known URL-bearing elements within a subtree.
-fn check_url_elements(node: &Node, path: &str, ctx: &ValidationContext, issues: &mut Vec<Issue>) {
+fn check_url_elements(
+    node: &Node,
+    path: &mut String,
+    ctx: &ValidationContext,
+    issues: &mut Vec<Issue>,
+) {
     maybe_warn_on_non_cdata_uri(node, path, ctx, issues);
-
-    const URL_ELEMENTS: &[&str] = &[
-        "Impression",
-        "Error",
-        "ClickThrough",
-        "ClickTracking",
-        "CustomClick",
-        "IconClickThrough",
-        "IconClickTracking",
-        "IconViewTracking",
-        "NonLinearClickThrough",
-        "NonLinearClickTracking",
-        "CompanionClickThrough",
-        "CompanionClickTracking",
-        "Viewable",
-        "NotViewable",
-        "ViewUndetermined",
-        "VASTAdTagURI",
-    ];
 
     // Check MediaFile URLs.
     if node.name == "MediaFile" {
         check_url_value(&node.text, path, ctx, issues);
         // VAST-2.0-mediafile-https
         // Info: media files should be served over HTTPS in modern environments.
-        if node.text.starts_with("http://") {
+        if is_http_url(&node.text) {
             emit(
                 ctx,
                 issues,
@@ -82,7 +84,7 @@ fn check_url_elements(node: &Node, path: &str, ctx: &ValidationContext, issues: 
     // Check Tracking elements (event-based pixels).
     if node.name == "Tracking" {
         check_url_value(&node.text, path, ctx, issues);
-        if node.text.starts_with("http://") {
+        if is_http_url(&node.text) {
             emit(
                 ctx,
                 issues,
@@ -99,7 +101,7 @@ fn check_url_elements(node: &Node, path: &str, ctx: &ValidationContext, issues: 
     // Check named URL elements.
     if URL_ELEMENTS.contains(&node.name.as_str()) {
         check_url_value(&node.text, path, ctx, issues);
-        if node.text.starts_with("http://") {
+        if is_http_url(&node.text) {
             emit(
                 ctx,
                 issues,
@@ -115,12 +117,11 @@ fn check_url_elements(node: &Node, path: &str, ctx: &ValidationContext, issues: 
 
     // Recurse.
     for (i, child) in node.children.iter().enumerate() {
-        check_url_elements(
-            child,
-            &format!("{}/{}[{}]", path, child.name, i),
-            ctx,
-            issues,
-        );
+        use std::fmt::Write;
+        let n = path.len();
+        write!(path, "/{}[{}]", child.name, i).unwrap();
+        check_url_elements(child, path, ctx, issues);
+        path.truncate(n);
     }
 }
 

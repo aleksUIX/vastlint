@@ -286,7 +286,7 @@ pub fn fix_with_options(xml: &str, options: JsValue) -> Result<JsValue, JsValue>
     fix_to_js(result)
 }
 
-/// Extract creative and wrapper metadata from a single VAST XML document.
+/// Extract creative and wrapper metadata from VAST, DAAST or VAST embedded in VMAP.
 #[wasm_bindgen(js_name = inspectDocument)]
 pub fn inspect_document(xml: &str) -> Result<JsValue, JsValue> {
     let result = vastlint_core::inspect_document(xml);
