@@ -22,6 +22,20 @@ pub fn check(
     // VAST-2.0-vast-unknown-attr: <VAST> only allows version.
     check_attrs(vast, "/VAST", &["version"], ctx, issues);
 
+    for child in &vast.children {
+        if !matches!(child.name.as_str(), "Ad" | "Error") && !child.foreign_root_child {
+            emit(
+                ctx,
+                issues,
+                "VAST-2.0-root-unknown-child",
+                Severity::Error,
+                "<VAST> may only contain <Ad> and <Error> elements",
+                Some(format!("/VAST/{}", child.name)),
+                "IAB VAST 4.2 §3.2",
+                Some(child),
+            );
+        }
+    }
     for (ad_idx, ad) in vast.children_named("Ad").enumerate() {
         let ad_path = format!("/VAST/Ad[{}]", ad_idx);
         check_ad(ad, &ad_path, version, ctx, issues);

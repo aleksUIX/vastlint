@@ -16,7 +16,7 @@
 //! - [`validate_with_context`] -- validate with rule overrides or wrapper depth
 //! - [`fix`] -- fix deterministic issues and return repaired XML
 //! - [`fix_with_context`] -- fix with rule overrides or wrapper depth
-//! - [`inspect_document`] -- extract creative and wrapper metadata from one VAST XML document
+//! - [`inspect_document`] -- extract creative and wrapper metadata from VAST, DAAST or VAST embedded in VMAP
 //! - [`all_rules`] -- list the full rule catalog
 //!
 //! # Performance — allocator recommendation

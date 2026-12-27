@@ -45,6 +45,10 @@ pub(crate) fn ctv_extension_type(node: &Node) -> Option<CtvExtension> {
     })
 }
 
+pub(crate) fn allows_legacy_verifications(version: Option<VastVersion>) -> bool {
+    version.is_none_or(|v| !v.at_least(&VastVersion::V4_1))
+}
+
 /// The ancestors include VAST and exclude the extension itself. Unknown
 /// versions use the location to recognise an encoding, without inferring 4.x
 /// from the payload. Known versions must match the addendum's version table.
@@ -70,7 +74,7 @@ pub(crate) fn ctv_extension_at<'a>(
         ("Extension", CtvExtension::AdVerifications) => {
             // OM SDK Web Video onboarding, July 2024: the VAST 4.1 content
             // model is carried in Extensions on VAST 2.0, 3.0 and 4.0.
-            (inline || wrapper) && version.is_none_or(|v| !v.at_least(&VastVersion::V4_1))
+            (inline || wrapper) && allows_legacy_verifications(version)
         }
         ("Extension", _) => inline && version.is_none_or(|v| v == VastVersion::V2_0),
         ("CreativeExtension", CtvExtension::InteractiveCreativeFile) => {

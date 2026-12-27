@@ -48,12 +48,20 @@ pub struct Node {
     pub text_has_cdata: bool,
     /// A foreign HTMLResource cannot supply an inline VAST payload.
     pub foreign_html_resource: bool,
+    /// A namespaced metadata element directly under VAST.
+    pub foreign_root_child: bool,
     /// Child elements.
     pub children: Vec<Node>,
     /// 1-based line number of the opening tag in the source XML.
     pub line: u32,
     /// 1-based column number (byte offset within the line) of the opening tag.
     pub col: u32,
+}
+
+pub(crate) fn standardised_extension_type(value: &str) -> bool {
+    ["ctv_ad_portfolio", "tl_qrcode"]
+        .iter()
+        .any(|known| value.trim().eq_ignore_ascii_case(known))
 }
 
 impl Node {
@@ -64,6 +72,7 @@ impl Node {
             text: String::new(),
             text_has_cdata: false,
             foreign_html_resource: false,
+            foreign_root_child: false,
             children: Vec::new(),
             line,
             col,
@@ -74,7 +83,7 @@ impl Node {
     pub fn attr(&self, name: &str) -> Option<&str> {
         self.attrs
             .iter()
-            .find(|a| a.name == name)
+            .find(|a| !a.namespaced && a.name == name)
             .map(|a| a.value.as_str())
     }
 
@@ -122,14 +131,8 @@ impl Node {
     /// they sit, so generic "this element belongs elsewhere" and version
     /// inference logic has to skip them.
     pub fn is_standardised_iab_extension(&self) -> bool {
-        const STANDARDISED_TYPES: [&str; 2] = ["ctv_ad_portfolio", "tl_qrcode"];
-
         matches!(self.name.as_str(), "Extension" | "CreativeExtension")
-            && self.attr("type").is_some_and(|t| {
-                STANDARDISED_TYPES
-                    .iter()
-                    .any(|known| t.trim().eq_ignore_ascii_case(known))
-            })
+            && self.attr("type").is_some_and(standardised_extension_type)
     }
 
     /// Like [`Self::find_descendant`], but does not descend into standardised
@@ -237,23 +240,37 @@ impl LineCursor {
     }
 }
 
-fn append_text_segment(node: &mut Node, segment: &str, from_cdata: bool) {
-    // The 4.4.1 payload test excludes XML whitespace only, including in CDATA.
-    let trimmed = if matches!(
+fn xml_whitespace_only(node: &Node) -> bool {
+    matches!(
         node.name.as_str(),
         "InteractiveCreativeFile" | "HTMLResource"
-    ) {
-        segment.trim_matches([' ', '\t', '\r', '\n'])
-    } else {
-        segment.trim()
-    };
-    if trimmed.is_empty() {
-        return;
-    }
+    )
+}
 
-    node.text.push_str(trimmed);
-    if from_cdata {
-        node.text_has_cdata = true;
+// Text, character references and CDATA can split a single value. Trim only
+// its outer edges, keeping indentation-only elements allocation free.
+fn append_text_segment(node: &mut Node, segment: &str, from_cdata: bool) {
+    let segment = if !node.text.is_empty() {
+        segment
+    } else if xml_whitespace_only(node) {
+        segment.trim_start_matches([' ', '\t', '\r', '\n'])
+    } else {
+        segment.trim_start()
+    };
+    if !segment.is_empty() {
+        node.text.push_str(segment);
+        node.text_has_cdata |= from_cdata && !segment.trim().is_empty();
+    }
+}
+
+fn finish_text(node: &mut Node) {
+    if !node.text.is_empty() {
+        let end = if xml_whitespace_only(node) {
+            node.text.trim_end_matches([' ', '\t', '\r', '\n'])
+        } else {
+            node.text.trim_end()
+        };
+        node.text.truncate(end.len());
     }
 }
 
@@ -356,8 +373,9 @@ pub fn parse(input: &str) -> VastDocument {
     let input_bytes = input.as_bytes();
     let mut cursor = LineCursor::new();
     let mut reader = NsReader::from_str(input);
-    let mut root_namespace = None;
-    reader.config_mut().trim_text(true);
+    // VMAP can carry several VAST documents, each with its own namespace.
+    let mut vast_namespace = None;
+    let mut enclosing_namespaces = Vec::new();
     reader.config_mut().enable_all_checks(true);
 
     // Stack-based tree construction.
@@ -367,6 +385,8 @@ pub fn parse(input: &str) -> VastDocument {
     let mut parse_error: Option<String> = None;
 
     loop {
+        // Skip indentation, but preserve spaces following an entity or CDATA.
+        reader.config_mut().trim_text_start = stack.last().is_none_or(|node| node.text.is_empty());
         match reader.read_event() {
             Ok(event @ (Event::Start(_) | Event::Empty(_))) => {
                 if stack.is_empty() && root.is_some() {
@@ -401,18 +421,32 @@ pub fn parse(input: &str) -> VastDocument {
                         break;
                     }
                 };
-                if stack.is_empty() {
-                    if let ResolveResult::Bound(ns) = reader.resolver().resolve_element(e.name()).0
-                    {
-                        root_namespace = Some(ns.0.to_owned());
+                if node.name == "VAST"
+                    && !empty
+                    && (stack.is_empty()
+                        || stack
+                            .last()
+                            .is_some_and(|parent| parent.name == "VASTAdData"))
+                {
+                    if !stack.is_empty() {
+                        enclosing_namespaces.push((stack.len(), vast_namespace.take()));
                     }
-                } else if node.name == "HTMLResource" {
-                    node.foreign_html_resource = match reader.resolver().resolve_element(e.name()).0
-                    {
-                        ResolveResult::Unbound => root_namespace.is_some(),
-                        ResolveResult::Bound(ns) => root_namespace.as_deref() != Some(ns.0),
+                    vast_namespace = match reader.resolver().resolve_element(e.name()).0 {
+                        ResolveResult::Bound(ns) => Some(ns.0.to_owned()),
+                        _ => None,
+                    };
+                } else if node.name == "HTMLResource"
+                    || stack.last().is_some_and(|parent| parent.name == "VAST")
+                        && !matches!(node.name.as_str(), "Ad" | "Error")
+                {
+                    let foreign = match reader.resolver().resolve_element(e.name()).0 {
+                        ResolveResult::Unbound => vast_namespace.is_some(),
+                        ResolveResult::Bound(ns) => vast_namespace.as_deref() != Some(ns.0),
                         ResolveResult::Unknown(_) => true,
                     };
+                    node.foreign_html_resource = foreign && node.name == "HTMLResource";
+                    node.foreign_root_child =
+                        foreign && stack.last().is_some_and(|parent| parent.name == "VAST");
                 }
                 if empty {
                     if let Some(parent) = stack.last_mut() {
@@ -426,7 +460,14 @@ pub fn parse(input: &str) -> VastDocument {
             }
 
             Ok(Event::End(_)) => {
-                if let Some(finished) = stack.pop() {
+                if let Some(mut finished) = stack.pop() {
+                    finish_text(&mut finished);
+                    if enclosing_namespaces
+                        .last()
+                        .is_some_and(|(depth, _)| *depth == stack.len())
+                    {
+                        vast_namespace = enclosing_namespaces.pop().and_then(|(_, ns)| ns);
+                    }
                     if let Some(parent) = stack.last_mut() {
                         parent.children.push(finished);
                     } else {
@@ -436,6 +477,13 @@ pub fn parse(input: &str) -> VastDocument {
             }
 
             Ok(Event::Text(e)) => {
+                // Indentation after CDATA can force a second allocation for a long
+                // URL. Keep whitespace between segments, only skip it at the end.
+                if e.as_ref().bytes().all(quick_xml::utils::is_whitespace)
+                    && input_bytes[reader.buffer_position() as usize..].starts_with(b"</")
+                {
+                    continue;
+                }
                 if e.as_ref().contains("]]>") {
                     parse_error = Some("XML contains ']]>' outside CDATA".to_owned());
                     break;

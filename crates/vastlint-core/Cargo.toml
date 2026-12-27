@@ -1,10 +1,10 @@
 [package]
 name = "vastlint-core"
-version = "0.17.0"
+version = "0.18.0"
 edition = "2021"
 rust-version = "1.86"
 authors = ["Aleksander Sekowski <aleks@vastlint.org>"]
-description = "Validate VAST 2.0 through 4.4, VMAP and DAAST XML with 247 Rust rules, including VAST 4.4.1 inline SIMID HTML and OMID checks."
+description = "Validate VAST 2.0 through 4.4, VMAP and DAAST XML with 248 Rust rules, including VAST 4.4.1 inline SIMID HTML and OMID checks."
 license = "Apache-2.0"
 repository = "https://github.com/aleksUIX/vastlint"
 homepage = "https://vastlint.org"
