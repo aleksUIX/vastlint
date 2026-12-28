@@ -26,4 +26,4 @@ mimalloc = ["dep:mimalloc"]
 
 [dependencies]
 vastlint-core = { path = "../vastlint-core" }
-mimalloc = { version = "0.1", default-features = false, optional = true }
+mimalloc = { version = "3.7", default-features = false, optional = true }
