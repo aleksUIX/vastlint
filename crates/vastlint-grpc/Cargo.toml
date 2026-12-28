@@ -49,7 +49,7 @@ apache-avro = "0.23"
 
 # Fast allocator, matching vastlint-mcp. Validation is allocation-heavy on the
 # hot path and this is the same workload shape.
-mimalloc = { version = "0.1", default-features = false }
+mimalloc = { version = "3.7", default-features = false }
 
 # Middleware stack for the concurrency limiter and the rate limiter. The limit
 # layer is written here rather than taken from tower, because tower's is static
