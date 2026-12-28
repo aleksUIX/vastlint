@@ -10,6 +10,12 @@ GitHub Releases: <https://github.com/aleksUIX/vastlint/releases>
 
 - **`vastlint-cli` moved to [vastlint-tools](https://github.com/aleksUIX/vastlint-tools).** This repository keeps the engine, FFI, ABI, WASM, NIF and gRPC server. CLI tags in the tools repository publish the crate, binaries, container image and Homebrew formula. The gRPC conformance test remains here and runs when `VASTLINT_BIN` or a `vastlint` binary on `PATH` is available.
 
+## [0.18.1] - 2026-12-28
+
+### Dependencies
+
+- Refresh `tokio`, `quick-xml`, `js-sys`, and `mimalloc` lockfile pins.
+
 ## [0.18.0] - 2026-12-27
 
 ### Wrapper inspection preserves query parameters

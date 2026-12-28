@@ -1,6 +1,6 @@
 {
   "name": "vastlint",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "description": "Validate VAST 2.0 through 4.4, VMAP and DAAST XML with 248 Rust/WASM rules, including VAST 4.4.1 inline SIMID HTML checks.",
   "license": "Apache-2.0",
   "author": "Aleksander Sekowski <alex@vastlint.org>",
