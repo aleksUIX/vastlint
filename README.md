@@ -1,5 +1,7 @@
 # VASTlint
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-aleksuix-vastlint-96fe5de2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-aleksuix-vastlint-96fe5de2)
+
 [Aleksander Sekowski](https://github.com/aleksUIX) created and maintains the VASTlint engine.
 
 This repository contains the validation engine, bindings and gRPC reference server. The CLI, Chrome and IDE extensions, MCP applications and frontend runtime packages are maintained in [vastlint-tools](https://github.com/aleksUIX/vastlint-tools).
